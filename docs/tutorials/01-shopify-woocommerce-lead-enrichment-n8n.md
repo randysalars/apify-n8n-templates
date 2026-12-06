@@ -85,3 +85,8 @@ python3 starters/python/woocommerce_store_leads.py --stores trufru.com www.brodo
 - **Resilient catalog sizing:** When `/products.json` or `/wp-json/wc/store/v1/products` returns 403, the Actors fall back to `/sitemap.xml`, `/sitemap_index.xml`, and `/wp-sitemap.xml` child product and category sitemaps.
 - **1-hop contact discovery:** If a homepage lacks an email or phone, `checkContactPages: true` checks only the discovered same-host `/contact`, `/contact-us`, `/pages/contact`, or `/about` URL instead of crawling the entire site.
 - **Clean credential handling:** All workflows expect an n8n `httpHeaderAuth` credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) with zero hardcoded secrets.
+
+---
+
+**Prefer weekly pre-built CSV/JSON exports or a REST API?**  
+Explore live JSON/CSV samples, download the OpenAPI 3.1 spec, or subscribe to weekly B2B data feeds at the [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev).

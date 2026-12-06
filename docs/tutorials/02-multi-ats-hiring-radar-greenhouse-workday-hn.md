@@ -71,3 +71,8 @@ python3 starters/python/hacker_news_hiring_radar.py \
   --require-salary \
   --output hn_remote_salary_leads.csv
 ```
+
+---
+
+**Prefer weekly pre-built CSV/JSON exports or a REST API?**  
+Explore live JSON/CSV samples, download the OpenAPI 3.1 spec, or subscribe to weekly B2B data feeds at the [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev).

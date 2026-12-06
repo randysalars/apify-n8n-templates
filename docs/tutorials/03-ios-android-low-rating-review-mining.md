@@ -65,3 +65,8 @@ python3 starters/python/mine_app_review_painpoints.py \
   --max-reviews 50 \
   --output painpoints.csv
 ```
+
+---
+
+**Prefer weekly pre-built CSV/JSON exports or a REST API?**  
+Explore live JSON/CSV samples, download the OpenAPI 3.1 spec, or subscribe to weekly B2B data feeds at the [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev).

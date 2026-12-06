@@ -4,6 +4,11 @@ Production-ready, import-ready **8 n8n workflow templates**, **8 zero-dependency
 
 No fragile selectors, no proxy headaches, and server-side filtering before billing.
 
+> **Live Sample Explorer, OpenAPI 3.1 Gateway & Weekly B2B Feeds**
+> Want to preview real JSON/CSV outputs, connect a REST client, or skip running scrapers altogether?
+> - **Live Portal & Sample Explorer:** [https://signal-feeds-hub.randy-232.workers.dev](https://signal-feeds-hub.randy-232.workers.dev) (explore live JSON/CSV samples & subscribe to weekly B2B data feeds)
+> - **OpenAPI 3.1 Spec:** [https://signal-feeds-hub.randy-232.workers.dev/openapi.json](https://signal-feeds-hub.randy-232.workers.dev/openapi.json)
+
 ## Quickstart Matrix (8 Workflows & 8 Python Starters)
 
 | Use Case | Apify Actor(s) | n8n Workflow JSON | Python Starter (Zero Deps) |
