@@ -22,6 +22,8 @@ VALID_ACTOR_API_IDS = {
     "potent_armadillo_rf6~workday-smartrecruiters-ats-actor",
     "potent_armadillo_rf6~app-store-intel-actor",
     "potent_armadillo_rf6~google-play-intel-actor",
+    "potent_armadillo_rf6~woocommerce-store-intel-actor",
+    "potent_armadillo_rf6~hacker-news-intel-actor",
 }
 
 SECRET_PATTERNS = (
@@ -38,7 +40,7 @@ STORE_URL_RE = re.compile(r"https://apify\.com/potent_armadillo_rf6/[a-z0-9-]+(?
 class TestN8nWorkflowTemplates(unittest.TestCase):
     def test_expected_workflows_present(self) -> None:
         files = sorted(WORKFLOWS_DIR.glob("*.json"))
-        self.assertEqual(len(files), 3)
+        self.assertEqual(len(files), 5)
 
     def test_workflow_structure_connections_actors_and_secrets(self) -> None:
         seen_api_actors: set[str] = set()
@@ -113,6 +115,7 @@ class TestAffiliateScript(unittest.TestCase):
             tmp_root = Path(tmpdir)
             shutil.copy2(REPO_ROOT / "README.md", tmp_root / "README.md")
             shutil.copytree(REPO_ROOT / "workflows", tmp_root / "workflows")
+            shutil.copytree(REPO_ROOT / "starters", tmp_root / "starters")
             shutil.copytree(REPO_ROOT / "docs", tmp_root / "docs")
 
             # 1. Apply partnerA
@@ -179,7 +182,12 @@ class TestAffiliateScript(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(res_rm.returncode, 0, res_rm.stderr)
-            for check_path in [tmp_root / "README.md", *(tmp_root / "workflows").glob("*.json"), *(tmp_root / "docs").glob("*.md")]:
+            for check_path in [
+                tmp_root / "README.md",
+                *(tmp_root / "workflows").glob("*.json"),
+                *(tmp_root / "starters" / "python").glob("*.py"),
+                *(tmp_root / "docs").rglob("*.md"),
+            ]:
                 for u in STORE_URL_RE.findall(check_path.read_text(encoding="utf-8")):
                     self.assertNotIn("fpr=", u, f"Found leftover fpr= in {u} ({check_path.name})")
 
@@ -228,6 +236,18 @@ class TestPythonStartersDryRun(unittest.TestCase):
         for c in data["calls"]:
             self.assertTrue(c["payload"]["reviewsOnly"])
             self.assertEqual(c["payload"]["maxRating"], 2)
+
+    def test_woocommerce_starter_dry_run(self) -> None:
+        data = self._run_dry("woocommerce_store_leads.py")
+        self.assertIn("potent_armadillo_rf6~woocommerce-store-intel-actor", data["endpoint"])
+        self.assertTrue(data["payload"]["onlyWooCommerce"])
+
+    def test_hacker_news_starter_dry_run(self) -> None:
+        data = self._run_dry("hacker_news_hiring_radar.py")
+        self.assertIn("potent_armadillo_rf6~hacker-news-intel-actor", data["endpoint"])
+        self.assertEqual(data["payload"]["mode"], "whoIsHiring")
+        self.assertTrue(data["payload"]["remoteOnly"])
+        self.assertEqual(data["payload"]["maxItems"], 50)
 
 
 if __name__ == "__main__":

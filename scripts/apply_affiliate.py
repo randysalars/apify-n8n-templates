@@ -4,7 +4,8 @@
 Targets:
 - README.md
 - workflows/*.json
-- docs/*.md
+- starters/python/*.py
+- docs/**/*.md
 """
 
 from __future__ import annotations
@@ -45,9 +46,12 @@ def iter_target_files(root: Path) -> list[Path]:
     workflows_dir = root / "workflows"
     if workflows_dir.is_dir():
         files.extend(sorted(workflows_dir.glob("*.json")))
+    starters_dir = root / "starters" / "python"
+    if starters_dir.is_dir():
+        files.extend(sorted(starters_dir.glob("*.py")))
     docs_dir = root / "docs"
     if docs_dir.is_dir():
-        files.extend(sorted(docs_dir.glob("*.md")))
+        files.extend(sorted(docs_dir.rglob("*.md")))
     return files
 
 

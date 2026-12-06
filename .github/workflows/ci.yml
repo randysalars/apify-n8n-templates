@@ -26,3 +26,5 @@ jobs:
           python3 starters/python/enrich_shopify_leads.py --dry-run > /dev/null
           python3 starters/python/track_competitor_hiring.py --dry-run > /dev/null
           python3 starters/python/mine_app_review_painpoints.py --dry-run > /dev/null
+          python3 starters/python/woocommerce_store_leads.py --dry-run > /dev/null
+          python3 starters/python/hacker_news_hiring_radar.py --dry-run > /dev/null

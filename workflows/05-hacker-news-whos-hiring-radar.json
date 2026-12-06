@@ -1,0 +1,298 @@
+{
+  "name": "05 - Hacker News Who's Hiring Remote Tech Radar",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Hacker News Who's Hiring Remote Tech Radar\n\n**Powered by Apify Actor:** [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to the HTTP Request node (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Keyword & Salary Filters:** Edit **Set HN Radar Filters** to customize `techKeywords` or set `requireSalary: true`.\n3. **Slack & Google Sheets:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `HNHiringLeads`).",
+        "height": 340,
+        "width": 500,
+        "color": 4
+      },
+      "id": "wf05-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Server-Side Remote Filter + Keyword / Salary Scoring\n\nThe Apify Actor runs with `{\"mode\":\"whoIsHiring\",\"remoteOnly\":true,\"maxItems\":50}` so non-remote posts are filtered server-side before billing.\n\nThe Code node then matches your target tech stack keywords (`Python`, `TypeScript`, `React`, `Go`, `Rust`, `AI`, `LLM`, `Postgres`), detects disclosed compensation bands, and ranks salary-disclosed posts first.",
+        "height": 240,
+        "width": 440,
+        "color": 6
+      },
+      "id": "wf05-note-filter",
+      "name": "Keyword & Salary Filtering",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [940, 160]
+    },
+    {
+      "parameters": {},
+      "id": "wf05-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "wf05-schedule-trigger",
+      "name": "Weekly Monday 09:30 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-mode",
+              "name": "mode",
+              "value": "whoIsHiring",
+              "type": "string"
+            },
+            {
+              "id": "assign-remote",
+              "name": "remoteOnly",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-max",
+              "name": "maxItems",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "assign-keywords",
+              "name": "techKeywords",
+              "value": "={{ [\"Python\", \"TypeScript\", \"React\", \"Go\", \"Rust\", \"AI\", \"LLM\", \"Postgres\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-require-salary",
+              "name": "requireSalary",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf05-set-filters",
+      "name": "Set HN Radar Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~hacker-news-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: $json.mode, remoteOnly: $json.remoteOnly, maxItems: $json.maxItems }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf05-http-apify",
+      "name": "Fetch HN Who's Hiring Posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set HN Radar Filters').first().json;\nconst keywords = Array.isArray(cfg.techKeywords) ? cfg.techKeywords.map((k) => String(k).trim()).filter(Boolean) : [];\nconst requireSalary = Boolean(cfg.requireSalary);\nconst salaryRegex = /(?:\\$|USD|EUR|GBP)\\s?\\d{2,3}(?:,\\d{3}|k)(?:\\s*[-–to]+\\s*(?:\\$|USD|EUR|GBP)?\\s?\\d{2,3}(?:,\\d{3}|k))?/i;\n\nfunction hasKeyword(text, kw) {\n  const escaped = kw.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n  return new RegExp(`(?:^|[^a-z0-9_])${escaped}(?:$|[^a-z0-9_])`, 'i').test(text);\n}\n\nconst seen = new Set();\nconst matched = [];\n\nfor (const item of $input.all()) {\n  const p = item.json;\n  if (!p) continue;\n  const rawText = String(p.text || p.comment || p.description || p.body || '');\n  const role = String(p.role || p.title || (Array.isArray(p.roles) ? p.roles.join(', ') : '') || '').trim();\n  const company = String(p.company || p.author || 'Unknown Company').trim();\n  const techList = Array.isArray(p.techStack) ? p.techStack : (Array.isArray(p.technologies) ? p.technologies : []);\n  const blob = `${company} ${role} ${techList.join(' ')} ${rawText}`;\n\n  const itemId = String(p.itemId || p.id || p.commentId || `${company}:${role}:${rawText.slice(0, 40)}`);\n  const dedupeKey = `hn:${itemId}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const matchedKeywords = keywords.filter((kw) => hasKeyword(blob, kw));\n  const salaryMatch = rawText.match(salaryRegex);\n  const salaryText = String(p.salary || p.salaryText || (p.salaryMin && p.salaryMax ? `$${p.salaryMin}-$${p.salaryMax}` : '') || (salaryMatch ? salaryMatch[0] : '')).trim();\n  const hasSalary = Boolean(salaryText);\n\n  if (keywords.length > 0 && matchedKeywords.length === 0 && !hasSalary) continue;\n  if (requireSalary && !hasSalary) continue;\n\n  matched.push({\n    json: {\n      dedupeKey,\n      company,\n      role: role || 'Software / Engineering Roles',\n      isRemote: Boolean(p.isRemote ?? p.remote ?? true),\n      location: String(p.location || 'Remote').trim(),\n      salaryText,\n      hasSalary,\n      matchedKeywords: matchedKeywords.join(', '),\n      applyUrl: String(p.applyUrl || p.url || p.hnUrl || p.commentUrl || '').trim(),\n      hnUrl: String(p.hnUrl || p.commentUrl || (p.id ? `https://news.ycombinator.com/item?id=${p.id}` : '')).trim(),\n      postedAt: String(p.postedAt || p.createdAt || '').trim(),\n      excerpt: rawText.replace(/\\s+/g, ' ').trim().slice(0, 220),\n      scrapedAt: new Date().toISOString()\n    }\n  });\n}\n\nmatched.sort((a, b) => {\n  if (b.json.hasSalary !== a.json.hasSalary) return (b.json.hasSalary ? 1 : 0) - (a.json.hasSalary ? 1 : 0);\n  return b.json.matchedKeywords.split(',').filter(Boolean).length - a.json.matchedKeywords.split(',').filter(Boolean).length;\n});\n\nreturn matched;"
+      },
+      "id": "wf05-code-filter",
+      "name": "Filter by Tech Keywords & Salary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 600]
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.all().map((i) => i.json);\nif (leads.length === 0) {\n  return [];\n}\n\nconst withSalary = leads.filter((l) => l.hasSalary).length;\nconst topLeads = leads.slice(0, 12);\n\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `HN Who's Hiring Remote Radar (${leads.length} matches)`\n    }\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Remote Matches:* ${leads.length}  |  *Salary Disclosed:* ${withSalary}`\n    }\n  },\n  { type: 'divider' }\n];\n\nfor (const lead of topLeads) {\n  const salaryPart = lead.salaryText ? `:moneybag: *${lead.salaryText}*` : '_Salary not listed_';\n  const kwPart = lead.matchedKeywords ? '`' + lead.matchedKeywords + '`' : '_Matched by salary_';\n  const linkPart = lead.hnUrl ? `<${lead.hnUrl}|HN Thread>` : (lead.applyUrl ? `<${lead.applyUrl}|Apply>` : 'No URL');\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*${lead.company}* — *${lead.role}*\\n${kwPart}  •  ${salaryPart}  •  ${linkPart}\\n_${lead.excerpt}_`\n    }\n  });\n}\n\nreturn [\n  {\n    json: {\n      slackText: `HN Who's Hiring Remote Radar: ${leads.length} matching leads (${withSalary} with salary)`,\n      slackBlocks: blocks,\n      totalLeads: leads.length,\n      withSalary\n    }\n  }\n];"
+      },
+      "id": "wf05-code-slack",
+      "name": "Format HN Hiring Digest for Slack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 480]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slackBlocks) }}",
+        "text": "={{ $json.slackText }}",
+        "otherOptions": {}
+      },
+      "id": "wf05-slack-post",
+      "name": "Post HN Hiring Leads to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1560, 480],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "HNHiringLeads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "dedupeKey"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf05-sheets-archive",
+      "name": "Archive HN Leads to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1280, 720],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set HN Radar Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Monday 09:30 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set HN Radar Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set HN Radar Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch HN Who's Hiring Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch HN Who's Hiring Posts": {
+      "main": [
+        [
+          {
+            "node": "Filter by Tech Keywords & Salary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter by Tech Keywords & Salary": {
+      "main": [
+        [
+          {
+            "node": "Format HN Hiring Digest for Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Archive HN Leads to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format HN Hiring Digest for Slack": {
+      "main": [
+        [
+          {
+            "node": "Post HN Hiring Leads to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}

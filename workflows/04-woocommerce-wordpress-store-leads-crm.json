@@ -1,0 +1,290 @@
+{
+  "name": "04 - WooCommerce & WordPress Store Leads to Slack & CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WooCommerce & WordPress Store Leads to Slack / CRM\n\n**Powered by Apify Actor:** [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to the HTTP Request node (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Target Domains:** Edit **Set Target Store Domains** with your prospect domain list (up to 500 per run).\n3. **Slack / CRM Destination:** Connect your Slack credential (`REPLACE_WITH_SLACK_CHANNEL_ID`) or swap the final node for a HubSpot, Pipedrive, or Clay webhook pointing at `$json.crmPayload`.",
+        "height": 340,
+        "width": 500,
+        "color": 4
+      },
+      "id": "wf04-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Qualification & CRM Payload Gate\n\n`onlyWooCommerce: true` skips non-WooCommerce sites server-side before billing.\n\nThe **IF** node further filters for confirmed WooCommerce stores (`isWooCommerce === true`) that expose **at least one public email OR at least one social link**, then formats both a Slack Block Kit card and a flat `crmPayload` object ready for any CRM webhook.",
+        "height": 240,
+        "width": 440,
+        "color": 6
+      },
+      "id": "wf04-note-filter",
+      "name": "Qualification & CRM Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1080, 160]
+    },
+    {
+      "parameters": {},
+      "id": "wf04-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "wf04-schedule-trigger",
+      "name": "Weekly Monday 07:30 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-stores",
+              "name": "stores",
+              "value": "={{ [\"trufru.com\", \"www.brodo.com\", \"lunchconcept.com\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-only-woo",
+              "name": "onlyWooCommerce",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-contact-pages",
+              "name": "checkContactPages",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-sitemap",
+              "name": "checkSitemap",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-wp-json",
+              "name": "checkWpJson",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf04-set-domains",
+      "name": "Set Target Store Domains",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~woocommerce-store-intel-actor/run-sync-get-dataset-items?timeout=120",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ stores: $json.stores, checkContactPages: $json.checkContactPages, checkSitemap: $json.checkSitemap, checkWpJson: $json.checkWpJson, checkStoreApiProducts: false, onlyWooCommerce: $json.onlyWooCommerce, maxConcurrency: 4 }) }}",
+        "options": {
+          "timeout": 135000
+        }
+      },
+      "id": "wf04-http-apify",
+      "name": "Run WooCommerce Store Intel Actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-woo",
+              "leftValue": "={{ $json.isWooCommerce }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-contact-or-social",
+              "leftValue": "={{ (Array.isArray($json.emails) && $json.emails.length > 0) || ($json.socialLinks && typeof $json.socialLinks === 'object' && Object.keys($json.socialLinks).length > 0) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf04-if-qualified",
+      "name": "Filter Qualified WooCommerce Leads",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1000, 600]
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.all().map((item) => item.json);\nif (leads.length === 0) {\n  return [];\n}\n\nreturn leads.map((d) => {\n  const emails = Array.isArray(d.emails) ? d.emails : [];\n  const phones = Array.isArray(d.phones) ? d.phones : [];\n  const plugins = Array.isArray(d.installedPlugins) ? d.installedPlugins : [];\n  const socials = d.socialLinks && typeof d.socialLinks === 'object' ? d.socialLinks : {};\n  const socialSummary = Object.entries(socials)\n    .map(([k, v]) => `<${v}|${k}>`)\n    .join(' • ');\n\n  const crmPayload = {\n    domain: d.domain || '',\n    brandName: d.brandName || d.domain || '',\n    url: d.url || '',\n    isWordPress: Boolean(d.isWordPress),\n    isWooCommerce: Boolean(d.isWooCommerce),\n    themeName: d.themeName || '',\n    installedPlugins: plugins,\n    primaryEmail: emails[0] || '',\n    allEmails: emails,\n    primaryPhone: phones[0] || '',\n    socialLinks: socials,\n    estimatedProductCount: d.estimatedProductCount ?? null,\n    estimatedCategoryCount: d.estimatedCategoryCount ?? null,\n    currency: d.currency || '',\n    contactPageUrl: d.contactPageUrl || '',\n    enrichedAt: new Date().toISOString()\n  };\n\n  const blocks = [\n    {\n      type: 'header',\n      text: {\n        type: 'plain_text',\n        text: `Qualified WooCommerce Lead: ${crmPayload.brandName}`\n      }\n    },\n    {\n      type: 'section',\n      text: {\n        type: 'mrkdwn',\n        text: `*Domain:* ${crmPayload.domain}  |  *Theme:* ${crmPayload.themeName || 'Custom/Hidden'}  |  *Catalog:* ${crmPayload.estimatedProductCount ?? 'N/A'} products (${crmPayload.currency || 'N/A'})\\n*Emails:* ${emails.length ? emails.join(', ') : '_None on homepage/contact_'}  |  *Plugins:* ${plugins.slice(0, 8).join(', ') || 'None detected'}\\n*Socials:* ${socialSummary || '_None_'}`\n      }\n    }\n  ];\n\n  return {\n    json: {\n      crmPayload,\n      slackText: `WooCommerce Lead: ${crmPayload.brandName} (${crmPayload.domain}) — ${plugins.length} plugins, ${crmPayload.estimatedProductCount ?? 'N/A'} products`,\n      slackBlocks: blocks\n    }\n  };\n});"
+      },
+      "id": "wf04-code-format",
+      "name": "Format CRM & Slack Lead Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 520]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slackBlocks) }}",
+        "text": "={{ $json.slackText }}",
+        "otherOptions": {}
+      },
+      "id": "wf04-slack-post",
+      "name": "Send Qualified Lead to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1560, 520],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot OAuth"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set Target Store Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Monday 07:30 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Target Store Domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Target Store Domains": {
+      "main": [
+        [
+          {
+            "node": "Run WooCommerce Store Intel Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run WooCommerce Store Intel Actor": {
+      "main": [
+        [
+          {
+            "node": "Filter Qualified WooCommerce Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Qualified WooCommerce Leads": {
+      "main": [
+        [
+          {
+            "node": "Format CRM & Slack Lead Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format CRM & Slack Lead Payload": {
+      "main": [
+        [
+          {
+            "node": "Send Qualified Lead to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}
