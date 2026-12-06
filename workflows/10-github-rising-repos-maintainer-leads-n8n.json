@@ -1,0 +1,371 @@
+{
+  "name": "10 - GitHub Rising Repos & Maintainer Leads Router",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## GitHub Rising Repos & Maintainer Leads Router\n\n**Powered by Apify Actor:** GitHub Trending, Repos & Maintainer Leads Intel (`potent_armadillo_rf6/github-repo-intel-actor` — *Pending Store Listing*; [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch Rising GitHub Repos & Maintainers** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Discovery Filters:** Edit **Set GitHub Rising Repo Filters** to adjust `queries`, `language`, `createdWithinDays` (default `30`), `minStars` (`50`), and `minStarsPerDay` (`5`).\n3. **DevTools Routing:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and set `DEVTOOLS_CRM_WEBHOOK_URL` (plus optional `DEVTOOLS_CRM_WEBHOOK_SECRET`) in your n8n environment for hot DevTools leads.",
+        "height": 340,
+        "width": 520,
+        "color": 4
+      },
+      "id": "wf10-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Star Velocity Ranking (`starsPerDay`) & Hot DevTools Gate\n\n`includeMaintainerProfile: true` enriches deduplicated owners once per login (`maintainerName`, `maintainerCompany`, `maintainerEmail`, `maintainerTwitter`, `maintainerFollowers`).\n\n**Rank Rising Repos & Score DevTools Leads** sorts all repositories by `starsPerDay` descending and flags hot DevTools leads (`starsPerDay >= minStarsPerDay` with maintainer contact or DevTools/AI/MCP/SDK signals) for immediate Slack + CRM routing.",
+        "height": 250,
+        "width": 470,
+        "color": 6
+      },
+      "id": "wf10-note-filter",
+      "name": "Velocity & DevTools Routing Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, 150]
+    },
+    {
+      "parameters": {},
+      "id": "wf10-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf10-schedule-trigger",
+      "name": "Daily 09:00 Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-queries",
+              "name": "queries",
+              "value": "={{ [\"mcp server\", \"ai agent\", \"devtools\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-language",
+              "name": "language",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "assign-min-stars",
+              "name": "minStars",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "assign-created-days",
+              "name": "createdWithinDays",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "assign-pushed-days",
+              "name": "pushedWithinDays",
+              "value": 14,
+              "type": "number"
+            },
+            {
+              "id": "assign-sort",
+              "name": "sort",
+              "value": "stars",
+              "type": "string"
+            },
+            {
+              "id": "assign-order",
+              "name": "order",
+              "value": "desc",
+              "type": "string"
+            },
+            {
+              "id": "assign-maintainer",
+              "name": "includeMaintainerProfile",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-release",
+              "name": "includeLatestRelease",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-min-velocity",
+              "name": "minStarsPerDay",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-items",
+              "name": "maxItems",
+              "value": 30,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf10-set-config",
+      "name": "Set GitHub Rising Repo Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~github-repo-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ queries: $json.queries, language: $json.language, minStars: $json.minStars, createdWithinDays: $json.createdWithinDays, pushedWithinDays: $json.pushedWithinDays, sort: $json.sort, order: $json.order, includeMaintainerProfile: $json.includeMaintainerProfile, includeLatestRelease: $json.includeLatestRelease, maxItems: $json.maxItems }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf10-http-apify",
+      "name": "Fetch Rising GitHub Repos & Maintainers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set GitHub Rising Repo Filters').first().json || {};\nconst minVelocity = Number.isFinite(Number(cfg.minStarsPerDay)) ? Number(cfg.minStarsPerDay) : 5;\nconst devToolsRe = /\\b(devtools|dev-tools|mcp|ai|agent|sdk|cli|llm|api|framework|developer|infra|observability|workflow|automation|testing|compiler)\\b/i;\n\nconst seen = new Set();\nconst ranked = [];\n\nfor (const item of $input.all()) {\n  const r = item.json;\n  if (!r || typeof r !== 'object') continue;\n  if (r.archived === true) continue;\n\n  const fullName = String(r.fullName || '').trim();\n  if (!fullName) continue;\n\n  const dedupeKey = `gh:${fullName.toLowerCase()}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const stars = Number(r.stars || 0);\n  const starsPerDay = typeof r.starsPerDay === 'number' ? Number(r.starsPerDay) : 0;\n  const topicsList = Array.isArray(r.topics) ? r.topics.map((t) => String(t).trim()).filter(Boolean) : [];\n  const language = String(r.language || '').trim();\n  const homepageUrl = String(r.homepageUrl || '').trim();\n  const repoUrl = String(r.repoUrl || `https://github.com/${fullName}`).trim();\n  const description = String(r.description || '').replace(/\\s+/g, ' ').trim();\n\n  const maintainerName = String(r.maintainerName || '').trim();\n  const maintainerCompany = String(r.maintainerCompany || '').trim();\n  const maintainerEmail = String(r.maintainerEmail || '').trim();\n  const maintainerTwitter = String(r.maintainerTwitter || '').trim();\n  const maintainerFollowers = typeof r.maintainerFollowers === 'number' ? r.maintainerFollowers : null;\n\n  const signalText = `${fullName} ${description} ${topicsList.join(' ')} ${language}`;\n  const isDevToolsSignal = devToolsRe.test(signalText);\n  const hasMaintainerContact = Boolean(maintainerEmail || maintainerTwitter || homepageUrl);\n  const isHotDevToolsLead = starsPerDay >= minVelocity && (hasMaintainerContact || isDevToolsSignal);\n\n  const crmPayload = {\n    dedupeKey,\n    fullName,\n    repoUrl,\n    stars,\n    starsPerDay,\n    language,\n    topics: topicsList,\n    homepageUrl,\n    maintainerName,\n    maintainerCompany,\n    maintainerEmail,\n    maintainerTwitter,\n    maintainerFollowers,\n    isHotDevToolsLead\n  };\n\n  ranked.push({\n    json: {\n      dedupeKey,\n      fullName,\n      repoUrl,\n      description,\n      language,\n      topics: topicsList,\n      topicsText: topicsList.join(', '),\n      stars,\n      starsPerDay,\n      ageDays: typeof r.ageDays === 'number' ? r.ageDays : null,\n      homepageUrl,\n      maintainerName,\n      maintainerCompany,\n      maintainerEmail,\n      maintainerTwitter,\n      maintainerFollowers,\n      isDevToolsSignal,\n      hasMaintainerContact,\n      isHotDevToolsLead,\n      crmPayload\n    }\n  });\n}\n\nranked.sort((a, b) => {\n  if (b.json.starsPerDay !== a.json.starsPerDay) return b.json.starsPerDay - a.json.starsPerDay;\n  return b.json.stars - a.json.stars;\n});\n\nreturn ranked;"
+      },
+      "id": "wf10-code-rank",
+      "name": "Rank Rising Repos & Score DevTools Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 600]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-hot-devtools",
+              "leftValue": "={{ $json.isHotDevToolsLead }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf10-if-hot-lead",
+      "name": "Route Hot DevTools Leads",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1260, 600]
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.all().map((item) => item.json);\nif (leads.length === 0) {\n  return [];\n}\n\nconst topLeads = leads.slice(0, 10);\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `Hot GitHub DevTools Leads (${leads.length} rising repos)`\n    }\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Ranked by starsPerDay:* top ${topLeads.length} of ${leads.length} hot DevTools repositories`\n    }\n  },\n  { type: 'divider' }\n];\n\nfor (const repo of topLeads) {\n  const contactParts = [];\n  if (repo.maintainerName) contactParts.push(repo.maintainerName);\n  if (repo.maintainerCompany) contactParts.push(repo.maintainerCompany);\n  if (repo.maintainerEmail) contactParts.push(repo.maintainerEmail);\n  if (repo.maintainerTwitter) contactParts.push(`@${repo.maintainerTwitter.replace(/^@/, '')}`);\n  const siteLink = repo.homepageUrl ? ` • <${repo.homepageUrl}|Homepage>` : '';\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*<${repo.repoUrl}|${repo.fullName}>* (${repo.language || 'Multi'}) — *${repo.starsPerDay} ★/day* (${repo.stars.toLocaleString()} ★)${siteLink}\\n*Maintainer:* ${contactParts.join(' • ') || '_No public profile contact_'}`\n    }\n  });\n}\n\nreturn [\n  {\n    json: {\n      slackText: `GitHub Rising Repos: ${leads.length} hot DevTools leads ranked by starsPerDay`,\n      slackBlocks: blocks,\n      totalHotLeads: leads.length\n    }\n  }\n];"
+      },
+      "id": "wf10-code-slack",
+      "name": "Format Hot DevTools Leads for Slack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1520, 480]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slackBlocks) }}",
+        "text": "={{ $json.slackText }}",
+        "otherOptions": {}
+      },
+      "id": "wf10-slack-post",
+      "name": "Send Hot DevTools Leads to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1780, 480],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DEVTOOLS_CRM_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Webhook-Secret",
+              "value": "={{ $env.DEVTOOLS_CRM_WEBHOOK_SECRET || '' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.crmPayload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "wf10-http-crm",
+      "name": "Send Hot DevTools Lead to CRM Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1520, 720]
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set GitHub Rising Repo Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 09:00 Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set GitHub Rising Repo Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set GitHub Rising Repo Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch Rising GitHub Repos & Maintainers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Rising GitHub Repos & Maintainers": {
+      "main": [
+        [
+          {
+            "node": "Rank Rising Repos & Score DevTools Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank Rising Repos & Score DevTools Leads": {
+      "main": [
+        [
+          {
+            "node": "Route Hot DevTools Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Hot DevTools Leads": {
+      "main": [
+        [
+          {
+            "node": "Format Hot DevTools Leads for Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Hot DevTools Lead to CRM Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format Hot DevTools Leads for Slack": {
+      "main": [
+        [
+          {
+            "node": "Send Hot DevTools Leads to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}

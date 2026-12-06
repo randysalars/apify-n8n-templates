@@ -5,7 +5,7 @@ Most e-commerce lead scrapers break for the same two reasons: they spin up Playw
 This guide wires n8n (or a zero-dependency Python script) to two HTTP-only Apify Actors that extract platform confirmation, tech stack, public emails, social handles, and XML sitemap catalog counts in seconds:
 
 - [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~shopify-store-intel-actor`, live on Apify Store)
-- [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~woocommerce-store-intel-actor`, *Upcoming / Pending Apify Store Publication* — built, verified, deployed, and monetized; queued for the next 24h Store publication window due to Apify's 5-Actor/24h cap)
+- **WooCommerce & WordPress Store Leads & Tech Stack Intel** (`potent_armadillo_rf6/woocommerce-store-intel-actor`, API ID `potent_armadillo_rf6~woocommerce-store-intel-actor`, *Pending Store Listing* — built, verified, deployed, and PPE-monetized; queued for Apify Store publication; preview samples on [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))
 
 ---
 

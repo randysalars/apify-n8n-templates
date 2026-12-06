@@ -1,0 +1,299 @@
+{
+  "name": "09 - SEC Form D Funded Startups to CRM & Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SEC Form D Funded Startups to CRM / Webhook\n\n**Powered by Apify Actor:** SEC Form D Startup Funding & Private Raises Intel (`potent_armadillo_rf6/sec-form-d-intel-actor` — *Pending Store Listing*; [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch SEC Form D Filings** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **CRM Webhook Env Vars:** Set `CRM_WEBHOOK_URL` (and optional `CRM_WEBHOOK_SECRET`) in your n8n environment so **Send Funded Startup to CRM Webhook** posts `$json.crmPayload` with zero hardcoded secrets.\n3. **Google Sheets Archive (Optional):** Connect Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `FormDFundedStartups`) to deduplicate filings by `dedupeKey`.",
+        "height": 340,
+        "width": 520,
+        "color": 4
+      },
+      "id": "wf09-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Non-Pooled Tech, Healthcare & SaaS Raise Gate\n\n`excludePooledFunds: true` and `minAmountSoldUsd: 250000` filter hedge/PE funds and sub-$250K raises server-side before billing.\n\n**Filter & Format Funded Startups** removes any remaining pooled funds, keeps Technology / Biotechnology / Health Care / SaaS issuers, extracts `leadContactName` and `edgarFilingUrl`, sorts by `totalAmountSold` descending, and maps a flat `crmPayload`.",
+        "height": 240,
+        "width": 460,
+        "color": 6
+      },
+      "id": "wf09-note-filter",
+      "name": "Form D Qualification & CRM Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, 160]
+    },
+    {
+      "parameters": {},
+      "id": "wf09-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf09-schedule-trigger",
+      "name": "Daily 08:00 Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-lookback-days",
+              "name": "lookbackDays",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "assign-include-amendments",
+              "name": "includeAmendments",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-exclude-pooled",
+              "name": "excludePooledFunds",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-min-sold",
+              "name": "minAmountSoldUsd",
+              "value": 250000,
+              "type": "number"
+            },
+            {
+              "id": "assign-min-offering",
+              "name": "minOfferingAmountUsd",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "assign-industries",
+              "name": "industryGroups",
+              "value": "={{ [\"Technology\", \"Biotechnology\", \"Health Care\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-states",
+              "name": "states",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-max-items",
+              "name": "maxItems",
+              "value": 50,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf09-set-config",
+      "name": "Set SEC Form D Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~sec-form-d-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ lookbackDays: $json.lookbackDays, includeAmendments: $json.includeAmendments, excludePooledFunds: $json.excludePooledFunds, minAmountSoldUsd: $json.minAmountSoldUsd, minOfferingAmountUsd: $json.minOfferingAmountUsd, industryGroups: $json.industryGroups, states: $json.states, maxItems: $json.maxItems }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf09-http-apify",
+      "name": "Fetch SEC Form D Filings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const industryRe = /\\b(technology|biotechnology|health\\s*care|healthcare|saas|software|computer|pharmaceutical|medical|telecommunications)\\b/i;\nconst saasNameRe = /\\b(saas|software|cloud|ai|labs|tech|bio|health|med|systems|data|robotics)\\b/i;\n\nconst seen = new Set();\nconst startups = [];\n\nfor (const item of $input.all()) {\n  const f = item.json;\n  if (!f || typeof f !== 'object') continue;\n  if (f.isPooledInvestmentFund === true) continue;\n\n  const cik = String(f.cik || '').trim();\n  const accessionNumber = String(f.accessionNumber || '').trim();\n  const entityName = String(f.entityName || '').trim();\n  const industryGroup = String(f.industryGroup || '').trim();\n  const edgarFilingUrl = String(f.edgarFilingUrl || '').trim();\n\n  if (!entityName) continue;\n\n  const isTargetIndustry =\n    industryRe.test(industryGroup) ||\n    ((!industryGroup || industryGroup.toLowerCase() === 'other') && saasNameRe.test(entityName));\n  if (!isTargetIndustry) continue;\n\n  const rawKey = cik && accessionNumber ? `${cik}:${accessionNumber}` : (edgarFilingUrl || entityName);\n  const dedupeKey = `sec:${rawKey}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const relatedPersons = Array.isArray(f.relatedPersons) ? f.relatedPersons : [];\n  const firstNamedPerson = relatedPersons.find((p) => p && typeof p.fullName === 'string' && p.fullName.trim());\n  const leadContactName = String(f.leadContactName || (firstNamedPerson ? firstNamedPerson.fullName : '') || '').trim();\n\n  const totalOfferingAmount = typeof f.totalOfferingAmount === 'number' ? f.totalOfferingAmount : null;\n  const totalAmountSold = typeof f.totalAmountSold === 'number' ? f.totalAmountSold : null;\n  const totalNumberAlreadyInvested = typeof f.totalNumberAlreadyInvested === 'number' ? f.totalNumberAlreadyInvested : null;\n  const stateOrCountry = String(f.stateOrCountry || '').trim();\n\n  const relatedPersonsSummary = relatedPersons\n    .map((p) => {\n      if (!p || typeof p !== 'object') return '';\n      const name = String(p.fullName || '').trim();\n      const rels = Array.isArray(p.relationships) ? p.relationships.filter(Boolean).join('/') : '';\n      return name ? (rels ? `${name} (${rels})` : name) : '';\n    })\n    .filter(Boolean)\n    .join('; ');\n\n  const crmPayload = {\n    dedupeKey,\n    cik,\n    accessionNumber,\n    formType: String(f.formType || 'D').trim(),\n    filingDate: String(f.filingDate || '').trim(),\n    entityName,\n    industryGroup,\n    stateOrCountry,\n    totalOfferingAmount,\n    totalAmountSold,\n    totalNumberAlreadyInvested,\n    isPooledInvestmentFund: false,\n    leadContactName,\n    relatedPersons,\n    edgarFilingUrl\n  };\n\n  const soldFmt = totalAmountSold !== null ? `$${totalAmountSold.toLocaleString('en-US')}` : 'Undisclosed';\n  const targetFmt = totalOfferingAmount !== null ? `$${totalOfferingAmount.toLocaleString('en-US')}` : 'Indefinite';\n\n  startups.push({\n    json: {\n      dedupeKey,\n      cik,\n      accessionNumber,\n      formType: crmPayload.formType,\n      filingDate: crmPayload.filingDate,\n      entityName,\n      industryGroup,\n      stateOrCountry,\n      totalOfferingAmount,\n      totalAmountSold,\n      totalNumberAlreadyInvested,\n      isPooledInvestmentFund: false,\n      leadContactName,\n      relatedPersons,\n      relatedPersonsSummary,\n      edgarFilingUrl,\n      crmPayload,\n      summaryLine: `${entityName} (${stateOrCountry || 'N/A'}) — Sold ${soldFmt} / Target ${targetFmt} — Lead: ${leadContactName || 'N/A'}`\n    }\n  });\n}\n\nstartups.sort((a, b) => {\n  const aSold = typeof a.json.totalAmountSold === 'number' ? a.json.totalAmountSold : -1;\n  const bSold = typeof b.json.totalAmountSold === 'number' ? b.json.totalAmountSold : -1;\n  if (bSold !== aSold) return bSold - aSold;\n  const aOff = typeof a.json.totalOfferingAmount === 'number' ? a.json.totalOfferingAmount : -1;\n  const bOff = typeof b.json.totalOfferingAmount === 'number' ? b.json.totalOfferingAmount : -1;\n  return bOff - aOff;\n});\n\nreturn startups;"
+      },
+      "id": "wf09-code-filter",
+      "name": "Filter & Format Funded Startups",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CRM_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Webhook-Secret",
+              "value": "={{ $env.CRM_WEBHOOK_SECRET || '' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.crmPayload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "wf09-http-crm",
+      "name": "Send Funded Startup to CRM Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 480]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "FormDFundedStartups"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "dedupeKey"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf09-sheets-archive",
+      "name": "Upsert Funded Startups to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1280, 720],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set SEC Form D Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 08:00 Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set SEC Form D Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set SEC Form D Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch SEC Form D Filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch SEC Form D Filings": {
+      "main": [
+        [
+          {
+            "node": "Filter & Format Funded Startups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Format Funded Startups": {
+      "main": [
+        [
+          {
+            "node": "Send Funded Startup to CRM Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert Funded Startups to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}

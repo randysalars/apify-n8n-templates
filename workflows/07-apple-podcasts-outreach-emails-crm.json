@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Apple Podcasts Host Outreach Emails to CRM & Slack\n\n**Powered by Apify Actor:** [Apple Podcasts Shows, Top Charts & RSS Episodes Scraper](https://apify.com/potent_armadillo_rf6/apple-podcasts-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch Apple Podcasts & RSS Details** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Discovery Inputs:** Edit **Set Podcast Discovery Inputs** to pull Apple Top Charts (`includeTopCharts: true`) or add `searchQueries`.\n3. **Google Sheets & Slack:** Connect Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `PodcastOutreach`) and Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`).",
+        "content": "## Apple Podcasts Host Outreach Emails to CRM & Slack\n\n**Powered by Apify Actor:** Apple Podcasts Shows, Top Charts & RSS Episodes Scraper (`potent_armadillo_rf6/apple-podcasts-intel-actor` — *Pending Store Listing*; [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch Apple Podcasts & RSS Details** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Discovery Inputs:** Edit **Set Podcast Discovery Inputs** to pull Apple Top Charts (`includeTopCharts: true`) or add `searchQueries`.\n3. **Google Sheets & Slack:** Connect Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `PodcastOutreach`) and Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`).",
         "height": 340,
         "width": 500,
         "color": 4

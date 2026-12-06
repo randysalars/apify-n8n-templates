@@ -27,6 +27,26 @@ VALID_ACTOR_API_IDS = {
     "potent_armadillo_rf6~hacker-news-intel-actor",
     "potent_armadillo_rf6~apple-podcasts-intel-actor",
     "potent_armadillo_rf6~steam-games-intel-actor",
+    "potent_armadillo_rf6~sec-form-d-intel-actor",
+    "potent_armadillo_rf6~github-repo-intel-actor",
+}
+
+LIVE_STORE_SLUGS = {
+    "shopify-store-intel-actor",
+    "ats-jobs-intel-actor",
+    "workday-smartrecruiters-ats-actor",
+    "app-store-intel-actor",
+    "google-play-intel-actor",
+}
+
+PENDING_STORE_SLUGS = {
+    "woocommerce-store-intel-actor",
+    "hacker-news-intel-actor",
+    "bluesky-social-intel-actor",
+    "apple-podcasts-intel-actor",
+    "steam-games-intel-actor",
+    "sec-form-d-intel-actor",
+    "github-repo-intel-actor",
 }
 
 EXPECTED_STARTERS = {
@@ -38,6 +58,8 @@ EXPECTED_STARTERS = {
     "bluesky_social_monitor.py",
     "apple_podcasts_outreach.py",
     "steam_deals_tracker.py",
+    "sec_form_d_funding_radar.py",
+    "github_rising_repos_leads.py",
 }
 
 SECRET_PATTERNS = (
@@ -54,7 +76,7 @@ STORE_URL_RE = re.compile(r"https://apify\.com/potent_armadillo_rf6/[a-z0-9-]+(?
 class TestN8nWorkflowTemplates(unittest.TestCase):
     def test_expected_workflows_and_starters_present(self) -> None:
         wf_files = sorted(WORKFLOWS_DIR.glob("*.json"))
-        self.assertEqual(len(wf_files), 8)
+        self.assertEqual(len(wf_files), 10)
         starter_files = {p.name for p in STARTERS_DIR.glob("*.py")}
         self.assertEqual(starter_files, EXPECTED_STARTERS)
 
@@ -101,12 +123,19 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
 
                 if node["type"] == "n8n-nodes-base.httpRequest":
                     url = node["parameters"].get("url", "")
-                    match = APIFY_ACT_URL_RE.search(url)
-                    self.assertIsNotNone(match, f"Unexpected HTTP URL in {path.name}: {url}")
-                    actor_id = match.group(1)
-                    self.assertIn(actor_id, VALID_ACTOR_API_IDS, f"Invalid actor slug {actor_id}")
-                    self.assertIn("/run-sync-get-dataset-items", url)
-                    seen_api_actors.add(actor_id)
+                    if "api.apify.com" in url:
+                        match = APIFY_ACT_URL_RE.search(url)
+                        self.assertIsNotNone(match, f"Unexpected Apify HTTP URL in {path.name}: {url}")
+                        actor_id = match.group(1)
+                        self.assertIn(actor_id, VALID_ACTOR_API_IDS, f"Invalid actor slug {actor_id}")
+                        self.assertIn("/run-sync-get-dataset-items", url)
+                        seen_api_actors.add(actor_id)
+                    else:
+                        self.assertIn(
+                            "$env.",
+                            url,
+                            f"Webhook httpRequest URL in {path.name}:{node['id']} must use $env placeholder: {url}",
+                        )
 
                 if node["type"] == "n8n-nodes-base.code" and node_bin:
                     js_code = node["parameters"].get("jsCode", "")
@@ -146,8 +175,13 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
         for expected in (
             "https://github.com/randysalars/signal-feeds-mcp",
             "https://signal-feeds-hub.randy-232.workers.dev",
+            "https://signal-feeds-hub.randy-232.workers.dev/mcp",
             "/llms.txt",
             "docs/directory-submissions.md",
+            "APIFY_TOKEN",
+            "APIFY_API_TOKEN",
+            "SIGNAL_FEEDS_API_KEY",
+            "all 10 workflows",
         ):
             self.assertIn(expected, readme_text)
 
@@ -163,7 +197,17 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
 
         for expected in (
             "https://github.com/randysalars/signal-feeds-mcp",
+            "https://signal-feeds-hub.randy-232.workers.dev/mcp",
             "https://signal-feeds-hub.randy-232.workers.dev/openapi.json",
+            "APIFY_API_TOKEN",
+            "SIGNAL_FEEDS_API_KEY",
+            "sec-form-d-intel-actor",
+            "github-repo-intel-actor",
+            "8 suites",
+            "12-Actor",
+            "Full 12-Actor inventory",
+            "`funding`:",
+            "`devtools`:",
             "smithery.ai",
             "mcp.so",
             "glama.ai",
@@ -174,15 +218,46 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
         ):
             self.assertIn(expected, submissions_text)
 
+        listings_text = (REPO_ROOT / "docs" / "n8n-community-listings.md").read_text(encoding="utf-8")
+        for expected in (
+            "10 workflows",
+            "12 Apify Actors",
+            "sec-form-d-intel-actor",
+            "github-repo-intel-actor",
+        ):
+            self.assertIn(expected, listings_text)
+
         expected_live_urls = {
-            "https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2",
-            "https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2",
-            "https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2",
-            "https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2",
-            "https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2",
+            f"https://apify.com/potent_armadillo_rf6/{slug}?fpr=wn3iw2"
+            for slug in LIVE_STORE_SLUGS
         }
         found_store_urls = set(STORE_URL_RE.findall(submissions_text))
         self.assertEqual(found_store_urls, expected_live_urls)
+
+    def test_no_pending_actor_store_urls(self) -> None:
+        target_files = [
+            REPO_ROOT / "README.md",
+            *sorted(WORKFLOWS_DIR.glob("*.json")),
+            *sorted((REPO_ROOT / "docs").rglob("*.md")),
+        ]
+        self.assertGreaterEqual(len(target_files), 15)
+        slug_re = re.compile(r"https://apify\.com/potent_armadillo_rf6/([a-z0-9-]+)")
+        for path in target_files:
+            content = path.read_text(encoding="utf-8")
+            for url in STORE_URL_RE.findall(content):
+                for pending_slug in PENDING_STORE_SLUGS:
+                    self.assertNotIn(
+                        pending_slug,
+                        url,
+                        f"Pending Actor Store URL found in {path.relative_to(REPO_ROOT)}: {url}",
+                    )
+                m = slug_re.match(url)
+                self.assertIsNotNone(m, f"Unexpected Store URL format in {path.relative_to(REPO_ROOT)}: {url}")
+                self.assertIn(
+                    m.group(1),
+                    LIVE_STORE_SLUGS,
+                    f"Non-live Actor Store URL found in {path.relative_to(REPO_ROOT)}: {url}",
+                )
 
 
 class TestAffiliateScript(unittest.TestCase):
@@ -728,6 +803,265 @@ class TestPythonStartersDryRun(unittest.TestCase):
         self.assertEqual(len(js_alert), 1)
         self.assertEqual(js_alert[0]["json"]["totalDeals"], 1)
         self.assertIn("Hades", js_alert[0]["json"]["discordPayload"]["content"])
+
+    def test_sec_form_d_starter_dry_run(self) -> None:
+        data = self._run_dry("sec_form_d_funding_radar.py")
+        self.assertIn("potent_armadillo_rf6~sec-form-d-intel-actor", data["endpoint"])
+        self.assertTrue(data["payload"]["excludePooledFunds"])
+        self.assertEqual(data["payload"]["minAmountSoldUsd"], 250000.0)
+        self.assertEqual(
+            data["payload"]["industryGroups"],
+            ["Technology", "Biotechnology", "Health Care"],
+        )
+
+    def test_github_rising_repos_starter_dry_run(self) -> None:
+        data = self._run_dry("github_rising_repos_leads.py")
+        self.assertIn("potent_armadillo_rf6~github-repo-intel-actor", data["endpoint"])
+        self.assertTrue(data["payload"]["includeMaintainerProfile"])
+        self.assertEqual(data["payload"]["createdWithinDays"], 30)
+        self.assertEqual(data["payload"]["minStars"], 50)
+        self.assertNotIn("githubToken", data["payload"])
+
+    def test_sec_form_d_real_schema_python_and_js(self) -> None:
+        sample_rows = [
+            {
+                "cik": "0002168683",
+                "accessionNumber": "0002168683-26-000001",
+                "formType": "D",
+                "filingDate": "2026-12-05",
+                "entityName": "NovaCloud AI Inc.",
+                "industryGroup": "Technology",
+                "stateOrCountry": "CA",
+                "totalOfferingAmount": 12000000,
+                "totalAmountSold": 8500000,
+                "totalNumberAlreadyInvested": 14,
+                "isPooledInvestmentFund": False,
+                "leadContactName": "Elena Vance",
+                "relatedPersons": [
+                    {
+                        "firstName": "Elena",
+                        "lastName": "Vance",
+                        "fullName": "Elena Vance",
+                        "relationships": ["Executive Officer", "Director"],
+                        "city": "San Francisco",
+                        "state": "CA",
+                    }
+                ],
+                "edgarFilingUrl": "https://www.sec.gov/Archives/edgar/data/2168683/000216868326000001/0002168683-26-000001-index.htm",
+            },
+            {
+                "cik": "0001999001",
+                "accessionNumber": "0001999001-26-000002",
+                "formType": "D",
+                "filingDate": "2026-12-04",
+                "entityName": "BioPulse Health Labs",
+                "industryGroup": "Health Care",
+                "stateOrCountry": "MA",
+                "totalOfferingAmount": 5000000,
+                "totalAmountSold": 3200000,
+                "totalNumberAlreadyInvested": 9,
+                "isPooledInvestmentFund": False,
+                "leadContactName": "Marcus Chen",
+                "relatedPersons": [
+                    {
+                        "firstName": "Marcus",
+                        "lastName": "Chen",
+                        "fullName": "Marcus Chen",
+                        "relationships": ["Executive Officer"],
+                        "city": "Boston",
+                        "state": "MA",
+                    }
+                ],
+                "edgarFilingUrl": "https://www.sec.gov/Archives/edgar/data/1999001/000199900126000002/0001999001-26-000002-index.htm",
+            },
+            {
+                "cik": "0001888002",
+                "accessionNumber": "0001888002-26-000003",
+                "formType": "D",
+                "filingDate": "2026-12-04",
+                "entityName": "Alpha Hedge Fund LP",
+                "industryGroup": "Pooled Investment Fund",
+                "stateOrCountry": "NY",
+                "totalOfferingAmount": 50000000,
+                "totalAmountSold": 25000000,
+                "totalNumberAlreadyInvested": 40,
+                "isPooledInvestmentFund": True,
+                "leadContactName": "Fund GP",
+                "relatedPersons": [],
+                "edgarFilingUrl": "https://www.sec.gov/Archives/edgar/data/1888002/000188800226000003/index.htm",
+            },
+            {
+                "cik": "0001777003",
+                "accessionNumber": "0001777003-26-000004",
+                "formType": "D",
+                "filingDate": "2026-12-03",
+                "entityName": "Sunbelt Commercial Properties LLC",
+                "industryGroup": "Real Estate",
+                "stateOrCountry": "TX",
+                "totalOfferingAmount": 4000000,
+                "totalAmountSold": 1500000,
+                "totalNumberAlreadyInvested": 6,
+                "isPooledInvestmentFund": False,
+                "leadContactName": "Pat Broker",
+                "relatedPersons": [],
+                "edgarFilingUrl": "https://www.sec.gov/Archives/edgar/data/1777003/000177700326000004/index.htm",
+            },
+        ]
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import sec_form_d_funding_radar as formd_mod
+        finally:
+            sys.path.pop(0)
+
+        py_rows = formd_mod.normalize_form_d_rows(
+            sample_rows,
+            exclude_pooled=True,
+            target_industries_only=True,
+            min_amount_sold_usd=250000,
+        )
+        self.assertEqual(len(py_rows), 2)
+        self.assertEqual(py_rows[0]["entityName"], "NovaCloud AI Inc.")
+        self.assertEqual(py_rows[0]["cik"], "0002168683")
+        self.assertEqual(py_rows[0]["accessionNumber"], "0002168683-26-000001")
+        self.assertEqual(py_rows[0]["industryGroup"], "Technology")
+        self.assertEqual(py_rows[0]["stateOrCountry"], "CA")
+        self.assertEqual(py_rows[0]["totalOfferingAmount"], 12000000)
+        self.assertEqual(py_rows[0]["totalAmountSold"], 8500000)
+        self.assertEqual(py_rows[0]["totalNumberAlreadyInvested"], 14)
+        self.assertFalse(py_rows[0]["isPooledInvestmentFund"])
+        self.assertEqual(py_rows[0]["leadContactName"], "Elena Vance")
+        self.assertEqual(len(py_rows[0]["relatedPersons"]), 1)
+        self.assertIn("2168683", py_rows[0]["edgarFilingUrl"])
+        self.assertEqual(py_rows[1]["entityName"], "BioPulse Health Labs")
+
+        js_out = self._run_node_code(
+            "09-sec-form-d-funded-startups-crm-n8n.json",
+            "wf09-code-filter",
+            sample_rows,
+        )
+        self.assertEqual(len(js_out), 2)
+        j = js_out[0]["json"]
+        self.assertEqual(j["entityName"], "NovaCloud AI Inc.")
+        self.assertEqual(j["totalAmountSold"], 8500000)
+        self.assertEqual(j["totalOfferingAmount"], 12000000)
+        self.assertEqual(j["leadContactName"], "Elena Vance")
+        self.assertEqual(j["stateOrCountry"], "CA")
+        self.assertEqual(j["crmPayload"]["entityName"], "NovaCloud AI Inc.")
+        self.assertEqual(j["crmPayload"]["edgarFilingUrl"], sample_rows[0]["edgarFilingUrl"])
+        self.assertEqual(js_out[1]["json"]["entityName"], "BioPulse Health Labs")
+
+    def test_github_rising_repos_real_schema_python_and_js(self) -> None:
+        sample_rows = [
+            {
+                "recordType": "repository",
+                "repoId": 1001,
+                "fullName": "acme-dev/fast-mcp",
+                "repoUrl": "https://github.com/acme-dev/fast-mcp",
+                "description": "Zero-overhead MCP server toolkit for AI agents",
+                "homepageUrl": "https://fastmcp.dev",
+                "language": "TypeScript",
+                "topics": ["mcp", "devtools", "ai-agent"],
+                "stars": 1400,
+                "ageDays": 10,
+                "starsPerDay": 140.0,
+                "archived": False,
+                "maintainerName": "Ada Lovelace",
+                "maintainerCompany": "Acme DevTools",
+                "maintainerEmail": "ada@fastmcp.dev",
+                "maintainerTwitter": "adalovelace",
+                "maintainerFollowers": 4200,
+            },
+            {
+                "recordType": "repository",
+                "repoId": 1002,
+                "fullName": "labs-io/agent-sdk",
+                "repoUrl": "https://github.com/labs-io/agent-sdk",
+                "description": "Lightweight Python SDK for workflow agents",
+                "homepageUrl": "https://labs.io",
+                "language": "Python",
+                "topics": ["sdk", "agent"],
+                "stars": 900,
+                "ageDays": 30,
+                "starsPerDay": 30.0,
+                "archived": False,
+                "maintainerName": "Grace Hopper",
+                "maintainerCompany": "Labs IO",
+                "maintainerEmail": "grace@labs.io",
+                "maintainerTwitter": "gracehopper",
+                "maintainerFollowers": 8100,
+            },
+            {
+                "recordType": "repository",
+                "repoId": 1003,
+                "fullName": "hobby/notes-app",
+                "repoUrl": "https://github.com/hobby/notes-app",
+                "description": "Simple markdown notes",
+                "homepageUrl": None,
+                "language": "JavaScript",
+                "topics": ["notes"],
+                "stars": 12,
+                "ageDays": 20,
+                "starsPerDay": 0.6,
+                "archived": False,
+                "maintainerName": "Hobby Dev",
+                "maintainerCompany": None,
+                "maintainerEmail": None,
+                "maintainerTwitter": None,
+                "maintainerFollowers": 15,
+            },
+        ]
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import github_rising_repos_leads as gh_mod
+        finally:
+            sys.path.pop(0)
+
+        py_rows = gh_mod.normalize_github_repo_rows(
+            sample_rows,
+            min_stars_per_day=5.0,
+            hot_devtools_only=True,
+        )
+        self.assertEqual(len(py_rows), 2)
+        self.assertEqual(py_rows[0]["fullName"], "acme-dev/fast-mcp")
+        self.assertEqual(py_rows[0]["stars"], 1400)
+        self.assertEqual(py_rows[0]["starsPerDay"], 140.0)
+        self.assertEqual(py_rows[0]["language"], "TypeScript")
+        self.assertEqual(py_rows[0]["topics"], ["mcp", "devtools", "ai-agent"])
+        self.assertEqual(py_rows[0]["homepageUrl"], "https://fastmcp.dev")
+        self.assertEqual(py_rows[0]["maintainerName"], "Ada Lovelace")
+        self.assertEqual(py_rows[0]["maintainerCompany"], "Acme DevTools")
+        self.assertEqual(py_rows[0]["maintainerEmail"], "ada@fastmcp.dev")
+        self.assertEqual(py_rows[0]["maintainerTwitter"], "adalovelace")
+        self.assertEqual(py_rows[0]["maintainerFollowers"], 4200)
+        self.assertEqual(py_rows[0]["repoUrl"], "https://github.com/acme-dev/fast-mcp")
+        self.assertEqual(py_rows[1]["fullName"], "labs-io/agent-sdk")
+
+        js_ranked = self._run_node_code(
+            "10-github-rising-repos-maintainer-leads-n8n.json",
+            "wf10-code-rank",
+            sample_rows,
+            {"minStarsPerDay": 5},
+        )
+        self.assertEqual(len(js_ranked), 3)
+        self.assertEqual(js_ranked[0]["json"]["fullName"], "acme-dev/fast-mcp")
+        self.assertEqual(js_ranked[0]["json"]["starsPerDay"], 140.0)
+        self.assertTrue(js_ranked[0]["json"]["isHotDevToolsLead"])
+        self.assertEqual(js_ranked[1]["json"]["fullName"], "labs-io/agent-sdk")
+        self.assertTrue(js_ranked[1]["json"]["isHotDevToolsLead"])
+        self.assertEqual(js_ranked[2]["json"]["fullName"], "hobby/notes-app")
+        self.assertFalse(js_ranked[2]["json"]["isHotDevToolsLead"])
+
+        hot_leads = [item["json"] for item in js_ranked if item["json"]["isHotDevToolsLead"]]
+        js_slack = self._run_node_code(
+            "10-github-rising-repos-maintainer-leads-n8n.json",
+            "wf10-code-slack",
+            hot_leads,
+        )
+        self.assertEqual(len(js_slack), 1)
+        self.assertEqual(js_slack[0]["json"]["totalHotLeads"], 2)
+        self.assertIn("acme-dev/fast-mcp", js_slack[0]["json"]["slackBlocks"][3]["text"]["text"])
 
 
 if __name__ == "__main__":
