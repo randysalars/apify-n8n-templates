@@ -4,10 +4,11 @@ Production-ready, import-ready **8 n8n workflow templates**, **8 zero-dependency
 
 No fragile selectors, no proxy headaches, and server-side filtering before billing.
 
-> **Live Sample Explorer, OpenAPI 3.1 Gateway & Weekly B2B Feeds**
-> Want to preview real JSON/CSV outputs, connect a REST client, or skip running scrapers altogether?
+> **Live Sample Explorer, OpenAPI 3.1 Gateway, `/llms.txt` & MCP Server**
+> Want to preview real JSON/CSV outputs, connect an AI agent, wire a REST client, or skip running scrapers altogether?
 > - **Live Portal & Sample Explorer:** [https://signal-feeds-hub.randy-232.workers.dev](https://signal-feeds-hub.randy-232.workers.dev) (explore live JSON/CSV samples & subscribe to weekly B2B data feeds)
-> - **OpenAPI 3.1 Spec:** [https://signal-feeds-hub.randy-232.workers.dev/openapi.json](https://signal-feeds-hub.randy-232.workers.dev/openapi.json)
+> - **Zero-Dependency MCP Server:** [https://github.com/randysalars/signal-feeds-mcp](https://github.com/randysalars/signal-feeds-mcp) (for Claude Desktop, Cursor, Windsurf, and Gemini CLI)
+> - **OpenAPI 3.1 Spec & `/llms.txt`:** [https://signal-feeds-hub.randy-232.workers.dev/openapi.json](https://signal-feeds-hub.randy-232.workers.dev/openapi.json) · [https://signal-feeds-hub.randy-232.workers.dev/llms.txt](https://signal-feeds-hub.randy-232.workers.dev/llms.txt)
 
 ## Quickstart Matrix (8 Workflows & 8 Python Starters)
 
@@ -155,7 +156,8 @@ python3 scripts/apply_affiliate.py --remove
 
 ## Community Publishing Kit
 
-Ready-to-paste titles, SEO descriptions, setup checklists, and Dev.to / Reddit posts for submitting all 8 workflows to `n8n.io/workflows` live in [`docs/n8n-community-listings.md`](docs/n8n-community-listings.md).
+- **n8n Templates & Launch Drafts:** Ready-to-paste titles, SEO descriptions, setup checklists, and Dev.to / Reddit posts for submitting all 8 workflows to `n8n.io/workflows` live in [`docs/n8n-community-listings.md`](docs/n8n-community-listings.md).
+- **MCP Directories, RapidAPI Hub & Developer Channels:** Ready-to-submit packets for `smithery.ai`, `mcp.so`, `glama.ai`, `awesome-mcp-servers`, RapidAPI Hub, Show HN, `r/n8n`, and `r/webscraping` live in [`docs/directory-submissions.md`](docs/directory-submissions.md).
 
 ---
 

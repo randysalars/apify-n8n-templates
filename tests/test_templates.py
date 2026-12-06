@@ -141,6 +141,49 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
 
         self.assertEqual(seen_api_actors, VALID_ACTOR_API_IDS)
 
+    def test_readme_and_directory_submissions_cross_links(self) -> None:
+        readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        for expected in (
+            "https://github.com/randysalars/signal-feeds-mcp",
+            "https://signal-feeds-hub.randy-232.workers.dev",
+            "/llms.txt",
+            "docs/directory-submissions.md",
+        ):
+            self.assertIn(expected, readme_text)
+
+        submissions_path = REPO_ROOT / "docs" / "directory-submissions.md"
+        self.assertTrue(submissions_path.is_file())
+        submissions_text = submissions_path.read_text(encoding="utf-8")
+
+        for pat in SECRET_PATTERNS:
+            self.assertIsNone(
+                pat.search(submissions_text),
+                f"Potential hardcoded secret matched {pat.pattern} in directory-submissions.md",
+            )
+
+        for expected in (
+            "https://github.com/randysalars/signal-feeds-mcp",
+            "https://signal-feeds-hub.randy-232.workers.dev/openapi.json",
+            "smithery.ai",
+            "mcp.so",
+            "glama.ai",
+            "awesome-mcp-servers",
+            "Show HN",
+            "r/n8n",
+            "r/webscraping",
+        ):
+            self.assertIn(expected, submissions_text)
+
+        expected_live_urls = {
+            "https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2",
+            "https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2",
+            "https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2",
+            "https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2",
+            "https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2",
+        }
+        found_store_urls = set(STORE_URL_RE.findall(submissions_text))
+        self.assertEqual(found_store_urls, expected_live_urls)
+
 
 class TestAffiliateScript(unittest.TestCase):
     def test_repo_affiliate_links_up_to_date(self) -> None:
