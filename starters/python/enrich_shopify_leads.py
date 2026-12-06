@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Zero-dependency Shopify + Klaviyo/Gorgias/Recharge lead enrichment starter.
+
+Calls the Apify Shopify Store Intel Actor (`potent_armadillo_rf6~shopify-store-intel-actor`)
+via `run-sync-get-dataset-items` and writes qualified B2B leads to CSV or JSON.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+
+ACTOR_API_ID = "potent_armadillo_rf6~shopify-store-intel-actor"
+TARGET_TECH_APPS = ("Klaviyo", "Gorgias", "Recharge")
+DEFAULT_STORES = ["www.allbirds.com", "www.gymshark.com", "www.ridge.com"]
+
+
+def build_endpoint(timeout: int) -> str:
+    return (
+        f"https://api.apify.com/v2/acts/{ACTOR_API_ID}"
+        f"/run-sync-get-dataset-items?timeout={timeout}"
+    )
+
+
+def load_stores(stores: list[str], input_file: str | None) -> list[str]:
+    raw_items = list(stores)
+    if input_file:
+        text = Path(input_file).read_text(encoding="utf-8")
+        for line in text.splitlines():
+            cleaned = line.strip()
+            if cleaned and not cleaned.startswith("#"):
+                raw_items.append(cleaned)
+
+    seen: set[str] = set()
+    normalized: list[str] = []
+    for item in raw_items or DEFAULT_STORES:
+        domain = item.strip().removeprefix("https://").removeprefix("http://").split("/")[0].lower()
+        if domain and domain not in seen:
+            seen.add(domain)
+            normalized.append(domain)
+    return normalized
+
+
+def call_apify_sync(endpoint: str, payload: dict[str, Any], token: str, timeout: int) -> list[dict[str, Any]]:
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        endpoint,
+        data=body,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout + 20) as resp:
+            raw = resp.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Apify API HTTP {exc.code}: {err_body}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Network error calling Apify API: {exc.reason}") from exc
+
+    parsed = json.loads(raw)
+    if not isinstance(parsed, list):
+        raise RuntimeError(f"Unexpected Apify response type: {type(parsed).__name__}")
+    return [row for row in parsed if isinstance(row, dict)]
+
+
+def normalize_lead_rows(
+    rows: list[dict[str, Any]],
+    *,
+    qualified_only: bool,
+) -> list[dict[str, Any]]:
+    normalized: list[dict[str, Any]] = []
+    for row in rows:
+        emails = row.get("emails") if isinstance(row.get("emails"), list) else []
+        phones = row.get("phones") if isinstance(row.get("phones"), list) else []
+        apps = row.get("installedApps") if isinstance(row.get("installedApps"), list) else []
+        socials = row.get("socialLinks") if isinstance(row.get("socialLinks"), dict) else {}
+
+        has_target_app = any(app in TARGET_TECH_APPS for app in apps)
+        is_shopify = bool(row.get("isShopify"))
+        if qualified_only and not (is_shopify and (emails or has_target_app)):
+            continue
+
+        normalized.append(
+            {
+                "domain": row.get("domain", ""),
+                "brandName": row.get("brandName", ""),
+                "isShopify": is_shopify,
+                "myshopifyDomain": row.get("myshopifyDomain", ""),
+                "primaryEmail": emails[0] if emails else "",
+                "allEmails": ", ".join(str(e) for e in emails),
+                "primaryPhone": phones[0] if phones else "",
+                "installedApps": ", ".join(str(a) for a in apps),
+                "hasKlaviyo": "Klaviyo" in apps,
+                "hasGorgias": "Gorgias" in apps,
+                "hasRecharge": "Recharge" in apps,
+                "estimatedProductCount": row.get("estimatedProductCount", ""),
+                "estimatedCollectionCount": row.get("estimatedCollectionCount", ""),
+                "currency": row.get("currency", ""),
+                "instagram": socials.get("instagram", ""),
+                "linkedin": socials.get("linkedin", ""),
+                "contactPageUrl": row.get("contactPageUrl", ""),
+            }
+        )
+    return normalized
+
+
+def write_output(rows: list[dict[str, Any]], output_path: Path, fmt: str) -> None:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    if fmt == "json":
+        output_path.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+        return
+
+    fieldnames = [
+        "domain",
+        "brandName",
+        "isShopify",
+        "myshopifyDomain",
+        "primaryEmail",
+        "allEmails",
+        "primaryPhone",
+        "installedApps",
+        "hasKlaviyo",
+        "hasGorgias",
+        "hasRecharge",
+        "estimatedProductCount",
+        "estimatedCollectionCount",
+        "currency",
+        "instagram",
+        "linkedin",
+        "contactPageUrl",
+    ]
+    with output_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Enrich Shopify domains with contacts, tech stack, and catalog size via Apify."
+    )
+    parser.add_argument(
+        "--stores",
+        nargs="+",
+        default=[],
+        help="Store domains or URLs (defaults to sample stores if omitted).",
+    )
+    parser.add_argument(
+        "--input-file",
+        help="Optional path to a newline-delimited file of store domains.",
+    )
+    parser.add_argument(
+        "--include-non-shopify",
+        action="store_true",
+        help="Set onlyShopify=false instead of skipping non-Shopify sites server-side.",
+    )
+    parser.add_argument(
+        "--all-rows",
+        action="store_true",
+        help="Write all returned stores instead of filtering for emails or Klaviyo/Gorgias/Recharge.",
+    )
+    parser.add_argument(
+        "--check-products-json",
+        action="store_true",
+        help="Enable optional /products.json?limit=25 sampling.",
+    )
+    parser.add_argument("--timeout", type=int, default=120, help="Sync run timeout in seconds.")
+    parser.add_argument(
+        "--format",
+        choices=("csv", "json"),
+        default="csv",
+        help="Output file format (default: csv).",
+    )
+    parser.add_argument(
+        "--output",
+        default="shopify_enriched_leads.csv",
+        help="Output file path (default: shopify_enriched_leads.csv).",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print the exact Apify endpoint and JSON payload without spending credits.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    stores = load_stores(args.stores, args.input_file)
+    endpoint = build_endpoint(args.timeout)
+    payload = {
+        "stores": stores,
+        "checkContactPages": True,
+        "checkSitemap": True,
+        "checkProductsJson": bool(args.check_products_json),
+        "onlyShopify": not args.include_non_shopify,
+        "maxConcurrency": 4,
+    }
+
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "dryRun": True,
+                    "method": "POST",
+                    "endpoint": endpoint,
+                    "payload": payload,
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    token = os.environ.get("APIFY_TOKEN", "").strip()
+    if not token:
+        print(
+            "Error: APIFY_TOKEN environment variable is required (or pass --dry-run).",
+            file=sys.stderr,
+        )
+        return 1
+
+    raw_rows = call_apify_sync(endpoint, payload, token, args.timeout)
+    lead_rows = normalize_lead_rows(raw_rows, qualified_only=not args.all_rows)
+
+    output_path = Path(args.output)
+    if args.format == "json" and args.output == "shopify_enriched_leads.csv":
+        output_path = Path("shopify_enriched_leads.json")
+
+    write_output(lead_rows, output_path, args.format)
+    print(f"Wrote {len(lead_rows)} leads (from {len(raw_rows)} raw rows) to {output_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

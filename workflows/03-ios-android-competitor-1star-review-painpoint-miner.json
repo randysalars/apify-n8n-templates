@@ -1,0 +1,288 @@
+{
+  "name": "03 - iOS & Android Competitor 1-2 Star Review Pain-Point Miner",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## iOS & Android Competitor 1-2 Star Review Miner\n\n**Powered by Apify Actors:**\n- [Apple App Store Apps, Reviews & Charts](https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2)\n- [Google Play Store Apps, Search & Reviews](https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) to both HTTP Request nodes (or switch to `={{ $env.APIFY_TOKEN }}`).\n2. **Competitor App IDs:** Edit **Set Competitor App IDs** with numeric iOS Track IDs (or App Store URLs) and Android package IDs.\n3. **Slack Channel:** Connect your Slack OAuth credential and replace `REPLACE_WITH_SLACK_CHANNEL_ID`.\n\nBoth Actors run with `reviewsOnly: true` and `maxRating: 2` so 3-5 star reviews are filtered server-side before billing.",
+        "height": 360,
+        "width": 500,
+        "color": 4
+      },
+      "id": "wf03-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Optional LLM Summarization Prompt\n\nWant AI-clustered product insights before Slack? Insert an **OpenAI / Anthropic / Gemini** node between **Aggregate 1-2 Star Pain-Point Excerpts** and **Send Pain-Point Digest to Slack** using `{{ $json.llmPromptInput }}` and this prompt:\n\n```text\nYou are a B2B Product Strategist analyzing recent 1-star and 2-star competitor app reviews across iOS and Android.\nGroup the reviews below into the top 5 user pain points. For each pain point, include:\n1. Theme name and affected platform(s)\n2. Estimated frequency\n3. Exact user quote\n4. Actionable product opportunity our team can highlight in sales/positioning.\n\nReviews:\n{{ $json.llmPromptInput }}\n```",
+        "height": 360,
+        "width": 520,
+        "color": 5
+      },
+      "id": "wf03-note-llm",
+      "name": "Optional LLM Summarization Prompt",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1220, 100]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "wf03-schedule-trigger",
+      "name": "Weekly Monday 09:00 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-ios",
+              "name": "iosApps",
+              "value": "={{ [\"389801252\", \"6448311069\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-android",
+              "name": "androidApps",
+              "value": "={{ [\"com.whatsapp\", \"com.openai.chatgpt\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-countries",
+              "name": "countries",
+              "value": "={{ [\"us\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-max-rating",
+              "name": "maxRating",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-reviews",
+              "name": "maxReviewsPerApp",
+              "value": 50,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf03-set-apps",
+      "name": "Set Competitor App IDs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 560]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~app-store-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ apps: $json.iosApps, countries: $json.countries, reviewsOnly: true, minRating: 1, maxRating: $json.maxRating, maxReviewsPerApp: $json.maxReviewsPerApp, reviewSort: 'mostrecent' }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf03-http-ios",
+      "name": "Fetch iOS 1-2 Star Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 440],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~google-play-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ apps: $json.androidApps, countries: $json.countries, language: 'en', reviewsOnly: true, minRating: 1, maxRating: $json.maxRating, maxReviewsPerApp: $json.maxReviewsPerApp, reviewSort: 'newest' }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf03-http-android",
+      "name": "Fetch Android 1-2 Star Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 680],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "wf03-merge-reviews",
+      "name": "Merge iOS & Android Reviews",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1020, 560]
+    },
+    {
+      "parameters": {
+        "jsCode": "const themeRules = [\n  { theme: 'Crashes & Stability', pattern: /\\b(crash|freeze|froze|stuck|black screen|bug|broken|glitch)\\b/i },\n  { theme: 'Auth & Login Friction', pattern: /\\b(login|log in|sign in|password|otp|2fa|locked out|account)\\b/i },\n  { theme: 'Pricing & Billing', pattern: /\\b(price|pricing|subscription|cancel|refund|charge|paywall|expensive|scam)\\b/i },\n  { theme: 'Performance & Battery', pattern: /\\b(slow|lag|battery|drain|loading|timeout|latency)\\b/i },\n  { theme: 'Support & Moderation', pattern: /\\b(support|customer service|ban|banned|response|ignored|ticket)\\b/i }\n];\n\nconst normalized = [];\nconst seen = new Set();\nconst themeCounts = Object.fromEntries(themeRules.map((t) => [t.theme, 0]));\nconst platformCounts = { iOS: 0, Android: 0 };\n\nfor (const item of $input.all()) {\n  const r = item.json;\n  if (!r || !r.content) continue;\n  const platform = r.bundleId || (r.reviewUrl || '').includes('itunes.apple.com') ? 'iOS' : 'Android';\n  const dedupeKey = `${platform}:${r.appId || ''}:${r.reviewId || r.content.slice(0, 40)}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const rating = Number(r.rating || 0);\n  if (rating > 2) continue;\n\n  platformCounts[platform] += 1;\n  const textBlob = `${r.title || ''} ${r.content || ''}`;\n  const matchedThemes = [];\n  for (const rule of themeRules) {\n    if (rule.pattern.test(textBlob)) {\n      themeCounts[rule.theme] += 1;\n      matchedThemes.push(rule.theme);\n    }\n  }\n\n  const excerpt = (r.content || '').replace(/\\s+/g, ' ').trim().slice(0, 220);\n  normalized.push({\n    platform,\n    appName: r.appName || r.appId || 'Unknown App',\n    appId: r.appId || '',\n    rating,\n    title: (r.title || '').trim(),\n    excerpt,\n    version: r.version || r.appVersion || '',\n    date: r.updatedAt || r.createdAt || '',\n    reviewUrl: r.reviewUrl || '',\n    themes: matchedThemes\n  });\n}\n\nif (normalized.length === 0) {\n  return [];\n}\n\nnormalized.sort((a, b) => a.rating - b.rating || (b.date || '').localeCompare(a.date || ''));\n\nconst topThemes = Object.entries(themeCounts)\n  .filter(([, count]) => count > 0)\n  .sort((a, b) => b[1] - a[1])\n  .map(([theme, count]) => `• *${theme}*: ${count} mentions`)\n  .join('\\n') || '• No keyword themes matched; see raw excerpts below.';\n\nconst topExcerpts = normalized.slice(0, 10);\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `Competitor 1-2 Star Pain-Point Digest (${normalized.length} reviews)`\n    }\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Platform Split:* iOS ${platformCounts.iOS}  |  Android ${platformCounts.Android}\\n\\n*Top Pain-Point Themes:*\\n${topThemes}`\n    }\n  },\n  { type: 'divider' }\n];\n\nfor (const ex of topExcerpts) {\n  const stars = ex.rating === 1 ? ':star:' : ':star::star:';\n  const titlePart = ex.title ? `*${ex.title}* — ` : '';\n  const linkPart = ex.reviewUrl ? ` (<${ex.reviewUrl}|view>)` : '';\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `${stars} *[${ex.platform}] ${ex.appName}* (v${ex.version || '?'})${linkPart}\\n${titlePart}\"${ex.excerpt}\"`\n    }\n  });\n}\n\nconst llmPromptInput = normalized\n  .slice(0, 40)\n  .map((r, idx) => `${idx + 1}. [${r.platform} | ${r.appName} | ${r.rating}★] ${r.title ? r.title + ': ' : ''}${r.excerpt}`)\n  .join('\\n');\n\nreturn [\n  {\n    json: {\n      slackText: `Weekly 1-2 Star Pain-Point Digest: ${normalized.length} reviews (iOS: ${platformCounts.iOS}, Android: ${platformCounts.Android})`,\n      slackBlocks: blocks,\n      totalReviews: normalized.length,\n      platformCounts,\n      themeCounts,\n      topExcerpts,\n      llmPromptInput\n    }\n  }\n];"
+      },
+      "id": "wf03-code-aggregate",
+      "name": "Aggregate 1-2 Star Pain-Point Excerpts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 560]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slackBlocks) }}",
+        "text": "={{ $json.slackText }}",
+        "otherOptions": {}
+      },
+      "id": "wf03-slack-post",
+      "name": "Send Pain-Point Digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1560, 560],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot OAuth"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Monday 09:00 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Competitor App IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Competitor App IDs": {
+      "main": [
+        [
+          {
+            "node": "Fetch iOS 1-2 Star Reviews",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Android 1-2 Star Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch iOS 1-2 Star Reviews": {
+      "main": [
+        [
+          {
+            "node": "Merge iOS & Android Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Android 1-2 Star Reviews": {
+      "main": [
+        [
+          {
+            "node": "Merge iOS & Android Reviews",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge iOS & Android Reviews": {
+      "main": [
+        [
+          {
+            "node": "Aggregate 1-2 Star Pain-Point Excerpts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate 1-2 Star Pain-Point Excerpts": {
+      "main": [
+        [
+          {
+            "node": "Send Pain-Point Digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}

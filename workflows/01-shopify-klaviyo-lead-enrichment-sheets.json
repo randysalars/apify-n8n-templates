@@ -1,0 +1,303 @@
+{
+  "name": "01 - Shopify + Klaviyo B2B Lead Enrichment to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Shopify + Klaviyo B2B Lead Enrichment\n\n**Powered by Apify Actor:** [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Google Sheets Credential:** Connect your Google Sheets OAuth2 credential in both Sheets nodes and replace `REPLACE_WITH_GOOGLE_SHEET_ID` with your Spreadsheet ID.\n2. **Sheet Tabs:** Create an `InputDomains` tab with a `domain` column (e.g. `allbirds.com`, `gymshark.com`) and an `EnrichedLeads` tab.\n3. **Apify API Token:** Create an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) or switch the HTTP Request node to Header Auth using `={{ $env.APIFY_TOKEN }}`.\n4. **Test:** Click **Test workflow** to enrich your first batch.",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "wf01-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Qualification Gate\n\nOnly confirmed Shopify stores (`isShopify === true`) that have **at least one public email** OR run **Klaviyo**, **Gorgias**, or **Recharge** are written to `EnrichedLeads`.\n\nNon-Shopify sites are already skipped server-side via `onlyShopify: true` so you never waste Apify credits.",
+        "height": 220,
+        "width": 420,
+        "color": 6
+      },
+      "id": "wf01-note-filter",
+      "name": "Qualification Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1220, 260]
+    },
+    {
+      "parameters": {},
+      "id": "wf01-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "wf01-schedule-trigger",
+      "name": "Weekly Monday 07:00 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 700]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "InputDomains"
+        },
+        "options": {}
+      },
+      "id": "wf01-sheets-read",
+      "name": "Read Store Domains (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [480, 600],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst seen = new Set();\nconst domains = [];\n\nfor (const item of items) {\n  const raw = (item.json.domain || item.json.url || item.json.store || '').toString().trim();\n  if (!raw) continue;\n  const normalized = raw.replace(/^https?:\\/\\//i, '').split('/')[0].toLowerCase();\n  if (normalized && !seen.has(normalized)) {\n    seen.add(normalized);\n    domains.push(normalized);\n  }\n}\n\nif (domains.length === 0) {\n  return [];\n}\n\nconst batchSize = 50;\nconst batches = [];\nfor (let i = 0; i < domains.length; i += batchSize) {\n  batches.push({\n    json: {\n      stores: domains.slice(i, i + batchSize),\n      checkContactPages: true,\n      checkSitemap: true,\n      checkProductsJson: false,\n      onlyShopify: true,\n      maxConcurrency: 4\n    }\n  });\n}\n\nreturn batches;"
+      },
+      "id": "wf01-code-batch",
+      "name": "Batch Domains for Apify",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~shopify-store-intel-actor/run-sync-get-dataset-items?timeout=120",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 135000
+        }
+      },
+      "id": "wf01-http-apify",
+      "name": "Run Shopify Store Intel Actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-shopify",
+              "leftValue": "={{ $json.isShopify }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-lead-signal",
+              "leftValue": "={{ (Array.isArray($json.emails) && $json.emails.length > 0) || (Array.isArray($json.installedApps) && $json.installedApps.some(app => ['Klaviyo', 'Gorgias', 'Recharge'].includes(app))) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf01-if-qualified",
+      "name": "Filter Qualified Shopify Leads",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1260, 600]
+    },
+    {
+      "parameters": {
+        "jsCode": "const targetApps = ['Klaviyo', 'Gorgias', 'Recharge'];\n\nreturn $input.all().map((item) => {\n  const d = item.json;\n  const emails = Array.isArray(d.emails) ? d.emails : [];\n  const phones = Array.isArray(d.phones) ? d.phones : [];\n  const installedApps = Array.isArray(d.installedApps) ? d.installedApps : [];\n  const socials = d.socialLinks && typeof d.socialLinks === 'object' ? d.socialLinks : {};\n\n  return {\n    json: {\n      domain: d.domain || '',\n      brandName: d.brandName || d.domain || '',\n      isShopify: Boolean(d.isShopify),\n      myshopifyDomain: d.myshopifyDomain || '',\n      primaryEmail: emails[0] || '',\n      allEmails: emails.join(', '),\n      primaryPhone: phones[0] || '',\n      installedApps: installedApps.join(', '),\n      hasTargetTechStack: installedApps.some((a) => targetApps.includes(a)),\n      hasKlaviyo: installedApps.includes('Klaviyo'),\n      hasGorgias: installedApps.includes('Gorgias'),\n      hasRecharge: installedApps.includes('Recharge'),\n      estimatedProductCount: d.estimatedProductCount ?? '',\n      estimatedCollectionCount: d.estimatedCollectionCount ?? '',\n      currency: d.currency || '',\n      instagram: socials.instagram || '',\n      linkedin: socials.linkedin || '',\n      contactPageUrl: d.contactPageUrl || '',\n      enrichedAt: new Date().toISOString()\n    }\n  };\n});"
+      },
+      "id": "wf01-code-format",
+      "name": "Format Enriched Lead Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1520, 520]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "EnrichedLeads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "domain"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf01-sheets-write",
+      "name": "Append or Update Lead (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1780, 520],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Read Store Domains (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Monday 07:00 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Store Domains (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Store Domains (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Batch Domains for Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Domains for Apify": {
+      "main": [
+        [
+          {
+            "node": "Run Shopify Store Intel Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Shopify Store Intel Actor": {
+      "main": [
+        [
+          {
+            "node": "Filter Qualified Shopify Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Qualified Shopify Leads": {
+      "main": [
+        [
+          {
+            "node": "Format Enriched Lead Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format Enriched Lead Row": {
+      "main": [
+        [
+          {
+            "node": "Append or Update Lead (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}

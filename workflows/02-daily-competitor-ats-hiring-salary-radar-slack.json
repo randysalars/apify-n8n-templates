@@ -1,0 +1,342 @@
+{
+  "name": "02 - Daily Competitor ATS Hiring & Salary Radar to Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily Competitor ATS Hiring & Salary Radar\n\n**Powered by Apify Actors:**\n- [Greenhouse, Lever & Ashby ATS Jobs](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2)\n- [Workday & SmartRecruiters Enterprise ATS Jobs](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) to both HTTP Request nodes (or switch to `={{ $env.APIFY_TOKEN }}`).\n2. **Target List:** Edit the **Set Target Companies & Keywords** node with your competitor slugs/URLs.\n3. **Slack & Google Sheets:** Connect your Slack credential (replace `REPLACE_WITH_SLACK_CHANNEL_ID`) and Google Sheets credential (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `HiringArchive`).",
+        "height": 340,
+        "width": 500,
+        "color": 4
+      },
+      "id": "wf02-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf02-schedule-trigger",
+      "name": "Daily 08:00 Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 560]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-startup",
+              "name": "startupCompanies",
+              "value": "={{ [\"stripe\", \"openai\", \"linear\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-workday",
+              "name": "workdayUrls",
+              "value": "={{ [\"https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite\", \"https://salesforce.wd12.myworkdayjobs.com/External_Career_Site\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-sr",
+              "name": "smartrecruitersCompanies",
+              "value": "={{ [\"BoschGroup\", \"Equinox\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-keywords",
+              "name": "keywords",
+              "value": "={{ [\"AI\", \"Staff\", \"Product\", \"Engineer\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-remote",
+              "name": "remoteOnly",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-max",
+              "name": "maxJobsPerCompany",
+              "value": 15,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf02-set-targets",
+      "name": "Set Target Companies & Keywords",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 560]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~ats-jobs-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ companies: $json.startupCompanies, keywords: $json.keywords, remoteOnly: $json.remoteOnly, maxJobsPerCompany: $json.maxJobsPerCompany, includeDescription: false }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf02-http-startup-ats",
+      "name": "Fetch Startup ATS Jobs (GH/Lever/Ashby)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 440],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~workday-smartrecruiters-ats-actor/run-sync-get-dataset-items?timeout=240",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ workdayUrls: $json.workdayUrls, smartrecruitersCompanies: $json.smartrecruitersCompanies, keywords: $json.keywords, remoteOnly: $json.remoteOnly, includeDetails: true, maxJobsPerCompany: $json.maxJobsPerCompany }) }}",
+        "options": {
+          "timeout": 255000
+        }
+      },
+      "id": "wf02-http-enterprise-ats",
+      "name": "Fetch Enterprise ATS Jobs (Workday/SR)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 680],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "wf02-merge-jobs",
+      "name": "Merge ATS Job Streams",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [1020, 560]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = [];\nconst seen = new Set();\n\nfunction formatSalary(minVal, maxVal, currency) {\n  const cur = currency || 'USD';\n  if (minVal && maxVal) {\n    return `${cur} ${Math.round(minVal).toLocaleString()} - ${Math.round(maxVal).toLocaleString()}`;\n  }\n  if (minVal) return `${cur} ${Math.round(minVal).toLocaleString()}+`;\n  if (maxVal) return `Up to ${cur} ${Math.round(maxVal).toLocaleString()}`;\n  return '';\n}\n\nfor (const item of $input.all()) {\n  const j = item.json;\n  if (!j || !j.title) continue;\n  const ats = (j.ats || 'unknown').toString();\n  const company = (j.company || j.companySlug || 'Unknown').toString();\n  const jobId = (j.jobId || `${company}:${j.title}:${j.location || ''}`).toString();\n  const dedupeKey = `${ats}:${company}:${jobId}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const salaryMin = typeof j.salaryMin === 'number' ? j.salaryMin : null;\n  const salaryMax = typeof j.salaryMax === 'number' ? j.salaryMax : null;\n  const salaryCurrency = j.salaryCurrency || null;\n  const salaryRange = formatSalary(salaryMin, salaryMax, salaryCurrency);\n  const isRemote = Boolean(j.isRemote);\n\n  rows.push({\n    json: {\n      dedupeKey,\n      company,\n      ats,\n      jobId,\n      title: j.title,\n      department: j.department || j.team || '',\n      location: j.location || (isRemote ? 'Remote' : 'Unspecified'),\n      isRemote,\n      remoteFlag: isRemote ? 'Remote' : 'On-site/Hybrid',\n      employmentType: j.employmentType || '',\n      salaryMin: salaryMin ?? '',\n      salaryMax: salaryMax ?? '',\n      salaryCurrency: salaryCurrency || '',\n      salaryRange,\n      postedAt: j.publishedAt || j.postedOn || '',\n      applyUrl: j.applyUrl || j.jobUrl || '',\n      scrapedAt: new Date().toISOString()\n    }\n  });\n}\n\nrows.sort((a, b) => {\n  const aSal = a.json.salaryRange ? 1 : 0;\n  const bSal = b.json.salaryRange ? 1 : 0;\n  if (bSal !== aSal) return bSal - aSal;\n  return (b.json.postedAt || '').localeCompare(a.json.postedAt || '');\n});\n\nreturn rows;"
+      },
+      "id": "wf02-code-normalize",
+      "name": "Normalize & Rank ATS Jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 560]
+    },
+    {
+      "parameters": {
+        "jsCode": "const jobs = $input.all().map((i) => i.json);\nif (jobs.length === 0) {\n  return [];\n}\n\nconst withSalary = jobs.filter((j) => Boolean(j.salaryRange)).length;\nconst remoteCount = jobs.filter((j) => j.isRemote).length;\nconst topRoles = jobs.slice(0, 12);\n\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `Competitor Hiring & Salary Radar (${jobs.length} roles)`\n    }\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Total Matched Roles:* ${jobs.length}  |  *With Salary Band:* ${withSalary}  |  *Remote:* ${remoteCount}`\n    }\n  },\n  { type: 'divider' }\n];\n\nfor (const role of topRoles) {\n  const remoteBadge = role.isRemote ? ':earth_americas: Remote' : ':office: On-site/Hybrid';\n  const salaryBadge = role.salaryRange ? `:moneybag: *${role.salaryRange}*` : '_Salary not listed_';\n  const linkPart = role.applyUrl ? `<${role.applyUrl}|Apply>` : 'No URL';\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*${role.company}* (${role.ats}) — *${role.title}*\\n${remoteBadge}  •  ${role.location}  •  ${salaryBadge}  •  ${linkPart}`\n    }\n  });\n}\n\nreturn [\n  {\n    json: {\n      slackText: `Competitor Hiring Radar: ${jobs.length} roles (${withSalary} with salary, ${remoteCount} remote)`,\n      slackBlocks: blocks,\n      totalRoles: jobs.length,\n      withSalary,\n      remoteCount\n    }\n  }\n];"
+      },
+      "id": "wf02-code-slack-blocks",
+      "name": "Format Top Roles into Slack Blocks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1540, 440]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slackBlocks) }}",
+        "text": "={{ $json.slackText }}",
+        "otherOptions": {}
+      },
+      "id": "wf02-slack-post",
+      "name": "Post Hiring Radar to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1800, 440],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "HiringArchive"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "dedupeKey"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf02-sheets-archive",
+      "name": "Archive Jobs to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1540, 680],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily 08:00 Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Target Companies & Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Target Companies & Keywords": {
+      "main": [
+        [
+          {
+            "node": "Fetch Startup ATS Jobs (GH/Lever/Ashby)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Enterprise ATS Jobs (Workday/SR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Startup ATS Jobs (GH/Lever/Ashby)": {
+      "main": [
+        [
+          {
+            "node": "Merge ATS Job Streams",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Enterprise ATS Jobs (Workday/SR)": {
+      "main": [
+        [
+          {
+            "node": "Merge ATS Job Streams",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge ATS Job Streams": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Rank ATS Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Rank ATS Jobs": {
+      "main": [
+        [
+          {
+            "node": "Format Top Roles into Slack Blocks",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Archive Jobs to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Top Roles into Slack Blocks": {
+      "main": [
+        [
+          {
+            "node": "Post Hiring Radar to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}
