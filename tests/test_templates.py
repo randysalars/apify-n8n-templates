@@ -23,7 +23,21 @@ VALID_ACTOR_API_IDS = {
     "potent_armadillo_rf6~app-store-intel-actor",
     "potent_armadillo_rf6~google-play-intel-actor",
     "potent_armadillo_rf6~woocommerce-store-intel-actor",
+    "potent_armadillo_rf6~bluesky-social-intel-actor",
     "potent_armadillo_rf6~hacker-news-intel-actor",
+    "potent_armadillo_rf6~apple-podcasts-intel-actor",
+    "potent_armadillo_rf6~steam-games-intel-actor",
+}
+
+EXPECTED_STARTERS = {
+    "enrich_shopify_leads.py",
+    "track_competitor_hiring.py",
+    "mine_app_review_painpoints.py",
+    "woocommerce_store_leads.py",
+    "hacker_news_hiring_radar.py",
+    "bluesky_social_monitor.py",
+    "apple_podcasts_outreach.py",
+    "steam_deals_tracker.py",
 }
 
 SECRET_PATTERNS = (
@@ -38,12 +52,15 @@ STORE_URL_RE = re.compile(r"https://apify\.com/potent_armadillo_rf6/[a-z0-9-]+(?
 
 
 class TestN8nWorkflowTemplates(unittest.TestCase):
-    def test_expected_workflows_present(self) -> None:
-        files = sorted(WORKFLOWS_DIR.glob("*.json"))
-        self.assertEqual(len(files), 5)
+    def test_expected_workflows_and_starters_present(self) -> None:
+        wf_files = sorted(WORKFLOWS_DIR.glob("*.json"))
+        self.assertEqual(len(wf_files), 8)
+        starter_files = {p.name for p in STARTERS_DIR.glob("*.py")}
+        self.assertEqual(starter_files, EXPECTED_STARTERS)
 
     def test_workflow_structure_connections_actors_and_secrets(self) -> None:
         seen_api_actors: set[str] = set()
+        node_bin = shutil.which("node")
 
         for path in sorted(WORKFLOWS_DIR.glob("*.json")):
             raw_text = path.read_text(encoding="utf-8")
@@ -91,6 +108,22 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
                     self.assertIn("/run-sync-get-dataset-items", url)
                     seen_api_actors.add(actor_id)
 
+                if node["type"] == "n8n-nodes-base.code" and node_bin:
+                    js_code = node["parameters"].get("jsCode", "")
+                    self.assertTrue(js_code.strip(), f"Empty jsCode in {path.name}:{node['id']}")
+                    syntax_check = f"new Function('$', '$input', {json.dumps(js_code)});"
+                    res = subprocess.run(
+                        [node_bin, "-e", syntax_check],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(
+                        res.returncode,
+                        0,
+                        f"JS syntax error in {path.name}:{node['id']}: {res.stderr}",
+                    )
+
             self.assertGreaterEqual(sticky_count, 1, f"{path.name} needs at least one stickyNote")
 
             connections = data["connections"]
@@ -110,6 +143,15 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
 
 
 class TestAffiliateScript(unittest.TestCase):
+    def test_repo_affiliate_links_up_to_date(self) -> None:
+        res = subprocess.run(
+            [sys.executable, str(AFFILIATE_SCRIPT), "--code", "wn3iw2", "--check", "--root", str(REPO_ROOT)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
     def test_apply_affiliate_idempotent_and_valid_json(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_root = Path(tmpdir)
@@ -207,6 +249,27 @@ class TestPythonStartersDryRun(unittest.TestCase):
         self.assertTrue(payload.get("dryRun"))
         return payload
 
+    def _run_node_code(self, workflow_name: str, node_id: str, sample_rows: list[dict], cfg: dict | None = None) -> list[dict]:
+        node_bin = shutil.which("node")
+        if not node_bin:
+            self.skipTest("node binary is not available")
+        wf = json.loads((WORKFLOWS_DIR / workflow_name).read_text(encoding="utf-8"))
+        target_node = next(n for n in wf["nodes"] if n["id"] == node_id)
+        js_code = target_node["parameters"]["jsCode"]
+        wrapped_rows = [{"json": row} for row in sample_rows]
+        cfg_json = json.dumps(cfg or {})
+        harness = (
+            f"const sample = {json.dumps(wrapped_rows)};\n"
+            f"const cfg = {cfg_json};\n"
+            "const $ = () => ({ first: () => ({ json: cfg }) });\n"
+            "const $input = { all: () => sample };\n"
+            f"const fn = new Function('$', '$input', {json.dumps(js_code)});\n"
+            "console.log(JSON.stringify(fn($, $input)));\n"
+        )
+        res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        return json.loads(res.stdout)
+
     def test_shopify_starter_dry_run(self) -> None:
         data = self._run_dry("enrich_shopify_leads.py")
         self.assertIn("potent_armadillo_rf6~shopify-store-intel-actor", data["endpoint"])
@@ -249,6 +312,28 @@ class TestPythonStartersDryRun(unittest.TestCase):
         self.assertTrue(data["payload"]["remoteOnly"])
         self.assertEqual(data["payload"]["maxItems"], 50)
 
+    def test_bluesky_starter_dry_run(self) -> None:
+        data = self._run_dry("bluesky_social_monitor.py")
+        self.assertIn("potent_armadillo_rf6~bluesky-social-intel-actor", data["endpoint"])
+        self.assertTrue(data["payload"]["includePosts"])
+        self.assertEqual(data["payload"]["minLikes"], 10)
+        self.assertEqual(data["payload"]["handles"], ["bsky.app", "safety.bsky.app"])
+
+    def test_apple_podcasts_starter_dry_run(self) -> None:
+        data = self._run_dry("apple_podcasts_outreach.py")
+        self.assertIn("potent_armadillo_rf6~apple-podcasts-intel-actor", data["endpoint"])
+        self.assertTrue(data["payload"]["includeTopCharts"])
+        self.assertTrue(data["payload"]["includeRssDetails"])
+        self.assertFalse(data["payload"]["includeEpisodes"])
+
+    def test_steam_starter_dry_run(self) -> None:
+        data = self._run_dry("steam_deals_tracker.py")
+        self.assertIn("potent_armadillo_rf6~steam-games-intel-actor", data["endpoint"])
+        self.assertEqual(data["payload"]["featuredLists"], ["specials", "top_sellers"])
+        self.assertTrue(data["payload"]["onlyDiscounted"])
+        self.assertEqual(data["payload"]["minDiscountPercent"], 30)
+        self.assertTrue(data["payload"]["includePlayerCount"])
+
     def test_hacker_news_real_schema_python_and_js(self) -> None:
         sample_row = {
             "recordType": "hiring_lead",
@@ -289,30 +374,317 @@ class TestPythonStartersDryRun(unittest.TestCase):
         self.assertEqual(py_rows[0]["contactEmails"], "jobs@acme.ai")
         self.assertEqual(py_rows[0]["matchedKeywords"], "Python, TypeScript")
 
-        node_bin = shutil.which("node")
-        if node_bin:
-            wf = json.loads((WORKFLOWS_DIR / "05-hacker-news-whos-hiring-radar.json").read_text(encoding="utf-8"))
-            filter_node = next(n for n in wf["nodes"] if n["id"] == "wf05-code-filter")
-            js_code = filter_node["parameters"]["jsCode"]
-            harness = (
-                "const sample = " + json.dumps([{"json": sample_row}]) + ";\n"
-                "const $ = () => ({ first: () => ({ json: { techKeywords: ['Python', 'TypeScript', 'Rust'], requireSalary: true } }) });\n"
-                "const $input = { all: () => sample };\n"
-                "const fn = new Function('$', '$input', " + json.dumps(js_code) + ");\n"
-                "console.log(JSON.stringify(fn($, $input)));\n"
-            )
-            res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
-            self.assertEqual(res.returncode, 0, res.stderr)
-            js_out = json.loads(res.stdout)
-            self.assertEqual(len(js_out), 1)
-            j = js_out[0]["json"]
-            self.assertEqual(j["objectID"], "42999999")
-            self.assertEqual(j["dedupeKey"], "hn:42999999")
-            self.assertEqual(j["role"], sample_row["headerLine"])
-            self.assertEqual(j["location"], "Remote, US, EU")
-            self.assertEqual(j["applyUrl"], "https://acme.ai/careers/senior-eng")
-            self.assertEqual(j["contactEmails"], "jobs@acme.ai")
-            self.assertEqual(j["matchedKeywords"], "Python, TypeScript")
+        js_out = self._run_node_code(
+            "05-hacker-news-whos-hiring-radar.json",
+            "wf05-code-filter",
+            [sample_row],
+            {"techKeywords": ["Python", "TypeScript", "Rust"], "requireSalary": True},
+        )
+        self.assertEqual(len(js_out), 1)
+        j = js_out[0]["json"]
+        self.assertEqual(j["objectID"], "42999999")
+        self.assertEqual(j["dedupeKey"], "hn:42999999")
+        self.assertEqual(j["role"], sample_row["headerLine"])
+        self.assertEqual(j["location"], "Remote, US, EU")
+        self.assertEqual(j["applyUrl"], "https://acme.ai/careers/senior-eng")
+        self.assertEqual(j["contactEmails"], "jobs@acme.ai")
+        self.assertEqual(j["matchedKeywords"], "Python, TypeScript")
+
+    def test_bluesky_real_schema_python_and_js(self) -> None:
+        sample_rows = [
+            {
+                "recordType": "profile",
+                "did": "did:plc:acme123",
+                "handle": "acme.bsky.social",
+                "displayName": "Acme Cloud",
+                "profileUrl": "https://bsky.app/profile/acme.bsky.social",
+                "description": "Developer tools. Press: press@acme.dev https://acme.dev",
+                "followersCount": 14200,
+                "followsCount": 120,
+                "postsCount": 430,
+                "verified": True,
+                "createdAt": "2024-03-01T00:00:00Z",
+                "avatarUrl": "https://cdn.bsky.app/avatar.jpg",
+                "extractedLinks": ["https://acme.dev"],
+                "extractedEmails": ["press@acme.dev"],
+                "source": "handle:acme.bsky.social",
+                "scrapedAt": "2026-12-06T12:00:00+00:00",
+            },
+            {
+                "recordType": "profile",
+                "did": "did:plc:noemail999",
+                "handle": "quiet.bsky.social",
+                "displayName": "Quiet Account",
+                "profileUrl": "https://bsky.app/profile/quiet.bsky.social",
+                "description": "No email here",
+                "followersCount": 500,
+                "extractedLinks": [],
+                "extractedEmails": [],
+                "source": "handle:quiet.bsky.social",
+                "scrapedAt": "2026-12-06T12:00:00+00:00",
+            },
+            {
+                "recordType": "post",
+                "uri": "at://did:plc:acme123/app.bsky.feed.post/3kpost1",
+                "cid": "bafy1",
+                "postUrl": "https://bsky.app/profile/acme.bsky.social/post/3kpost1",
+                "authorDid": "did:plc:acme123",
+                "authorHandle": "acme.bsky.social",
+                "authorDisplayName": "Acme Cloud",
+                "text": "Launching our open-source SDK today! #devtools",
+                "createdAt": "2026-12-06T10:00:00Z",
+                "likeCount": 42,
+                "repostCount": 9,
+                "replyCount": 4,
+                "quoteCount": 2,
+                "isRepost": False,
+                "isReply": False,
+                "langs": ["en"],
+                "hashtags": ["devtools"],
+                "externalUrl": "https://acme.dev/sdk",
+                "externalTitle": "Acme SDK",
+                "hasMedia": False,
+                "source": "feed:acme.bsky.social",
+                "scrapedAt": "2026-12-06T12:00:00+00:00",
+            },
+            {
+                "recordType": "post",
+                "uri": "at://did:plc:acme123/app.bsky.feed.post/3klow",
+                "cid": "bafy2",
+                "postUrl": "https://bsky.app/profile/acme.bsky.social/post/3klow",
+                "authorDid": "did:plc:acme123",
+                "authorHandle": "acme.bsky.social",
+                "authorDisplayName": "Acme Cloud",
+                "text": "Low engagement post",
+                "likeCount": 3,
+                "repostCount": 0,
+                "replyCount": 0,
+                "quoteCount": 0,
+                "isRepost": False,
+                "isReply": False,
+                "hashtags": [],
+                "source": "feed:acme.bsky.social",
+            },
+            {
+                "recordType": "reply",
+                "uri": "at://did:plc:other/app.bsky.feed.post/3kreply",
+                "postUrl": "https://bsky.app/profile/other.bsky.social/post/3kreply",
+                "authorHandle": "other.bsky.social",
+                "text": "Great launch!",
+                "likeCount": 25,
+                "isReply": True,
+            },
+        ]
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import bluesky_social_monitor as bsky_mod
+        finally:
+            sys.path.pop(0)
+
+        py_rows = bsky_mod.normalize_bluesky_rows(sample_rows, min_likes=10, qualified_only=True)
+        self.assertEqual(len(py_rows), 2)
+        self.assertEqual(py_rows[0]["recordType"], "profile")
+        self.assertEqual(py_rows[0]["contactEmails"], "press@acme.dev")
+        self.assertEqual(py_rows[0]["dedupeKey"], "bsky:profile:did:plc:acme123")
+        self.assertEqual(py_rows[1]["recordType"], "post")
+        self.assertEqual(py_rows[1]["likeCount"], 42)
+        self.assertEqual(py_rows[1]["hashtags"], "devtools")
+
+        js_filtered = self._run_node_code(
+            "06-bluesky-social-brand-monitor.json",
+            "wf06-code-filter",
+            sample_rows,
+            {"minLikes": 10},
+        )
+        self.assertEqual(len(js_filtered), 2)
+        self.assertEqual(js_filtered[0]["json"]["recordType"], "profile")
+        self.assertEqual(js_filtered[0]["json"]["contactEmails"], "press@acme.dev")
+        self.assertEqual(js_filtered[1]["json"]["recordType"], "post")
+        self.assertEqual(js_filtered[1]["json"]["likeCount"], 42)
+
+        js_slack = self._run_node_code(
+            "06-bluesky-social-brand-monitor.json",
+            "wf06-code-slack",
+            [item["json"] for item in js_filtered],
+        )
+        self.assertEqual(len(js_slack), 1)
+        self.assertEqual(js_slack[0]["json"]["bioLeadCount"], 1)
+        self.assertEqual(js_slack[0]["json"]["postCount"], 1)
+
+    def test_apple_podcasts_real_schema_python_and_js(self) -> None:
+        sample_rows = [
+            {
+                "recordType": "show",
+                "podcastId": "1200361736",
+                "title": "The Tech Strategy Show",
+                "artistName": "Acme Media",
+                "collectionViewUrl": "https://podcasts.apple.com/us/podcast/id1200361736",
+                "feedUrl": "https://feeds.example.com/tech-strategy.xml",
+                "websiteUrl": "https://techstrategy.fm",
+                "ownerName": "Jane Host",
+                "ownerEmail": "sponsors@techstrategy.fm",
+                "description": "Weekly deep dives on developer products.",
+                "primaryGenre": "Technology",
+                "genres": ["Technology", "Business"],
+                "trackCount": 215,
+                "country": "us",
+                "language": "en-us",
+                "explicit": False,
+                "chartRank": 4,
+                "source": "top_charts:us",
+                "scrapedAt": "2026-12-06T12:00:00+00:00",
+            },
+            {
+                "recordType": "show",
+                "podcastId": "999999999",
+                "title": "No Email Podcast",
+                "artistName": "Anonymous",
+                "ownerEmail": None,
+                "genres": ["Comedy"],
+                "chartRank": 2,
+                "source": "top_charts:us",
+            },
+            {
+                "recordType": "episode",
+                "podcastId": "1200361736",
+                "podcastTitle": "The Tech Strategy Show",
+                "episodeGuid": "ep-215",
+                "title": "Episode 215",
+                "source": "rss",
+            },
+        ]
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import apple_podcasts_outreach as pod_mod
+        finally:
+            sys.path.pop(0)
+
+        py_rows = pod_mod.normalize_podcast_outreach_rows(sample_rows, require_email=True)
+        self.assertEqual(len(py_rows), 1)
+        self.assertEqual(py_rows[0]["dedupeKey"], "pod:1200361736")
+        self.assertEqual(py_rows[0]["ownerEmail"], "sponsors@techstrategy.fm")
+        self.assertEqual(py_rows[0]["genres"], "Technology, Business")
+        self.assertEqual(py_rows[0]["chartRank"], 4)
+
+        js_filtered = self._run_node_code(
+            "07-apple-podcasts-outreach-emails-crm.json",
+            "wf07-code-filter",
+            sample_rows,
+        )
+        self.assertEqual(len(js_filtered), 1)
+        j = js_filtered[0]["json"]
+        self.assertEqual(j["dedupeKey"], "pod:1200361736")
+        self.assertEqual(j["ownerEmail"], "sponsors@techstrategy.fm")
+        self.assertEqual(j["genres"], "Technology, Business")
+        self.assertEqual(j["chartRank"], 4)
+
+        js_slack = self._run_node_code(
+            "07-apple-podcasts-outreach-emails-crm.json",
+            "wf07-code-slack",
+            [j],
+        )
+        self.assertEqual(len(js_slack), 1)
+        self.assertEqual(js_slack[0]["json"]["totalShows"], 1)
+
+    def test_steam_games_real_schema_python_and_js(self) -> None:
+        sample_rows = [
+            {
+                "appId": 1145360,
+                "storeUrl": "https://store.steampowered.com/app/1145360/",
+                "name": "Hades",
+                "type": "game",
+                "isFree": False,
+                "currency": "USD",
+                "initialPrice": 24.99,
+                "finalPrice": 9.99,
+                "discountPercent": 60,
+                "priceFormatted": "$9.99",
+                "currentPlayers": 14500,
+                "developers": ["Supergiant Games"],
+                "publishers": ["Supergiant Games"],
+                "releaseDate": "Sep 17, 2020",
+                "comingSoon": False,
+                "genres": ["Action", "Indie", "RPG"],
+                "categories": ["Single-player"],
+                "platforms": {"windows": True, "mac": True, "linux": False},
+                "metacriticScore": 93,
+                "recommendationsTotal": 250000,
+                "headerImage": "https://shared.akamai.steamstatic.com/hades.jpg",
+                "country": "US",
+                "source": "featured:specials",
+                "scrapedAt": "2026-12-06T12:00:00+00:00",
+            },
+            {
+                "appId": 999001,
+                "storeUrl": "https://store.steampowered.com/app/999001/",
+                "name": "Low Player Deal",
+                "discountPercent": 75,
+                "currentPlayers": 250,
+                "platforms": {"windows": True, "mac": False, "linux": False},
+            },
+            {
+                "appId": 999002,
+                "storeUrl": "https://store.steampowered.com/app/999002/",
+                "name": "Shallow Discount Hit",
+                "discountPercent": 15,
+                "currentPlayers": 20000,
+                "platforms": {"windows": True, "mac": False, "linux": False},
+            },
+            {
+                "appId": 999003,
+                "storeUrl": "https://store.steampowered.com/app/999003/",
+                "name": "Missing Player Count",
+                "discountPercent": 50,
+                "currentPlayers": None,
+                "platforms": {"windows": True, "mac": False, "linux": False},
+            },
+        ]
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import steam_deals_tracker as steam_mod
+        finally:
+            sys.path.pop(0)
+
+        py_rows = steam_mod.normalize_steam_deals(
+            sample_rows,
+            min_discount_percent=30,
+            min_current_players=1000,
+            require_player_threshold=True,
+        )
+        self.assertEqual(len(py_rows), 1)
+        self.assertEqual(py_rows[0]["dedupeKey"], "steam:1145360")
+        self.assertEqual(py_rows[0]["name"], "Hades")
+        self.assertEqual(py_rows[0]["discountPercent"], 60)
+        self.assertEqual(py_rows[0]["currentPlayers"], 14500)
+        self.assertEqual(py_rows[0]["genres"], "Action, Indie, RPG")
+        self.assertTrue(py_rows[0]["windows"])
+        self.assertFalse(py_rows[0]["linux"])
+
+        js_filtered = self._run_node_code(
+            "08-steam-deals-player-count-tracker.json",
+            "wf08-code-filter",
+            sample_rows,
+            {"minCurrentPlayers": 1000, "minDiscountPercent": 30},
+        )
+        self.assertEqual(len(js_filtered), 1)
+        j = js_filtered[0]["json"]
+        self.assertEqual(j["dedupeKey"], "steam:1145360")
+        self.assertEqual(j["name"], "Hades")
+        self.assertEqual(j["discountPercent"], 60)
+        self.assertEqual(j["currentPlayers"], 14500)
+        self.assertEqual(j["genres"], "Action, Indie, RPG")
+
+        js_alert = self._run_node_code(
+            "08-steam-deals-player-count-tracker.json",
+            "wf08-code-alert",
+            [j],
+        )
+        self.assertEqual(len(js_alert), 1)
+        self.assertEqual(js_alert[0]["json"]["totalDeals"], 1)
+        self.assertIn("Hades", js_alert[0]["json"]["discordPayload"]["content"])
 
 
 if __name__ == "__main__":

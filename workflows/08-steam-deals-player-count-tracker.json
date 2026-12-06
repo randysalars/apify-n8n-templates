@@ -1,0 +1,269 @@
+{
+  "name": "08 - Steam Deals & High-Player Count Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Steam Deals & Live Player Count Tracker\n\n**Powered by Apify Actor:** [Steam Games, Pricing, Deals & Live Player Counts Scraper](https://apify.com/potent_armadillo_rf6/steam-games-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch Steam Deals & Player Counts** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Deal Thresholds:** Edit **Set Steam Deal Filters** to adjust `featuredLists`, `minDiscountPercent` (default `30`), `minCurrentPlayers` (default `1000`), or `country`.\n3. **Slack / Discord Alert:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`). The format node also outputs `$json.discordPayload` (`{ content, embeds }`) ready for an n8n Discord node.",
+        "height": 340,
+        "width": 500,
+        "color": 4
+      },
+      "id": "wf08-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Server-Side Discount Filter + Player Count Gate\n\nThe Actor runs with `featuredLists: ['specials', 'top_sellers']`, `onlyDiscounted: true`, `minDiscountPercent: 30`, and `includePlayerCount: true` so non-discounted and <30% games are skipped before billing.\n\n**Filter High-Player Steam Deals** retains deals with `currentPlayers >= 1000` and sorts by live concurrent player count descending.",
+        "height": 240,
+        "width": 460,
+        "color": 6
+      },
+      "id": "wf08-note-filter",
+      "name": "Discount & Player Count Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, 160]
+    },
+    {
+      "parameters": {},
+      "id": "wf08-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 10,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf08-schedule-trigger",
+      "name": "Daily 10:00 Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-featured-lists",
+              "name": "featuredLists",
+              "value": "={{ [\"specials\", \"top_sellers\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-only-discounted",
+              "name": "onlyDiscounted",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-min-discount",
+              "name": "minDiscountPercent",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "assign-player-count",
+              "name": "includePlayerCount",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-min-players",
+              "name": "minCurrentPlayers",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "assign-country",
+              "name": "country",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "assign-max-items",
+              "name": "maxItems",
+              "value": 50,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf08-set-config",
+      "name": "Set Steam Deal Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~steam-games-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ featuredLists: $json.featuredLists, onlyDiscounted: $json.onlyDiscounted, minDiscountPercent: $json.minDiscountPercent, includePlayerCount: $json.includePlayerCount, country: $json.country, maxItems: $json.maxItems }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf08-http-apify",
+      "name": "Fetch Steam Deals & Player Counts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set Steam Deal Filters').first().json || {};\nconst minPlayers = Number.isFinite(Number(cfg.minCurrentPlayers)) ? Number(cfg.minCurrentPlayers) : 1000;\nconst minDiscount = Number.isFinite(Number(cfg.minDiscountPercent)) ? Number(cfg.minDiscountPercent) : 30;\n\nconst seen = new Set();\nconst deals = [];\n\nfor (const item of $input.all()) {\n  const g = item.json;\n  if (!g || typeof g !== 'object') continue;\n\n  const appId = Number(g.appId);\n  const discountPercent = Number(g.discountPercent || 0);\n  const currentPlayers = typeof g.currentPlayers === 'number' ? g.currentPlayers : null;\n\n  if (!Number.isFinite(appId) || appId <= 0) continue;\n  if (discountPercent < minDiscount) continue;\n  if (currentPlayers === null || currentPlayers < minPlayers) continue;\n\n  const dedupeKey = `steam:${appId}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const devs = Array.isArray(g.developers) ? g.developers.map((d) => String(d).trim()).filter(Boolean) : [];\n  const pubs = Array.isArray(g.publishers) ? g.publishers.map((p) => String(p).trim()).filter(Boolean) : [];\n  const genres = Array.isArray(g.genres) ? g.genres.map((x) => String(x).trim()).filter(Boolean) : [];\n  const platforms = g.platforms && typeof g.platforms === 'object' ? g.platforms : {};\n\n  deals.push({\n    json: {\n      dedupeKey,\n      appId,\n      name: String(g.name || '').trim(),\n      storeUrl: String(g.storeUrl || `https://store.steampowered.com/app/${appId}/`).trim(),\n      discountPercent,\n      initialPrice: g.initialPrice ?? null,\n      finalPrice: g.finalPrice ?? null,\n      currency: String(g.currency || '').trim(),\n      priceFormatted: String(g.priceFormatted || '').trim(),\n      currentPlayers,\n      developers: devs.join(', '),\n      publishers: pubs.join(', '),\n      genres: genres.join(', '),\n      metacriticScore: typeof g.metacriticScore === 'number' ? g.metacriticScore : null,\n      recommendationsTotal: typeof g.recommendationsTotal === 'number' ? g.recommendationsTotal : null,\n      windows: Boolean(platforms.windows),\n      mac: Boolean(platforms.mac),\n      linux: Boolean(platforms.linux),\n      releaseDate: String(g.releaseDate || '').trim(),\n      headerImage: String(g.headerImage || '').trim(),\n      country: String(g.country || 'US').trim(),\n      source: String(g.source || '').trim(),\n      scrapedAt: String(g.scrapedAt || new Date().toISOString())\n    }\n  });\n}\n\ndeals.sort((a, b) => {\n  if (b.json.currentPlayers !== a.json.currentPlayers) return b.json.currentPlayers - a.json.currentPlayers;\n  return b.json.discountPercent - a.json.discountPercent;\n});\n\nreturn deals;"
+      },
+      "id": "wf08-code-filter",
+      "name": "Filter High-Player Steam Deals",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 600]
+    },
+    {
+      "parameters": {
+        "jsCode": "const deals = $input.all().map((i) => i.json);\nif (deals.length === 0) {\n  return [];\n}\n\nconst topDeals = deals.slice(0, 10);\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `Steam High-Player Deals (${deals.length} games)`\n    }\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Qualified Deals (1,000+ Live Players & 30%+ Off):* ${deals.length}`\n    }\n  },\n  { type: 'divider' }\n];\n\nconst discordLines = [];\nfor (const deal of topDeals) {\n  const priceLabel = deal.priceFormatted || (deal.finalPrice !== null ? `${deal.currency || ''} ${deal.finalPrice}`.trim() : 'Discounted');\n  const scoreLabel = deal.metacriticScore !== null ? `  •  Metacritic ${deal.metacriticScore}` : '';\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*<${deal.storeUrl}|${deal.name}>* — *-${deal.discountPercent}%* (${priceLabel})\\n:video_game: *${deal.currentPlayers.toLocaleString()} live players*${scoreLabel}  •  _${deal.genres || 'Steam'}_`\n    }\n  });\n  discordLines.push(`**${deal.name}** (-${deal.discountPercent}% | ${priceLabel}) — ${deal.currentPlayers.toLocaleString()} playing now — ${deal.storeUrl}`);\n}\n\nconst discordPayload = {\n  content: `**Steam High-Player Deals (${deals.length} games)**\\n` + discordLines.join('\\n')\n};\n\nreturn [\n  {\n    json: {\n      slackText: `Steam Deals Radar: ${deals.length} discounted games with 1,000+ live players`,\n      slackBlocks: blocks,\n      discordPayload,\n      totalDeals: deals.length\n    }\n  }\n];"
+      },
+      "id": "wf08-code-alert",
+      "name": "Format Steam Deals for Slack & Discord",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 600]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slackBlocks) }}",
+        "text": "={{ $json.slackText }}",
+        "otherOptions": {}
+      },
+      "id": "wf08-slack-post",
+      "name": "Send Steam Deals Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1560, 600],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot OAuth"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set Steam Deal Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 10:00 Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Steam Deal Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Steam Deal Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch Steam Deals & Player Counts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Steam Deals & Player Counts": {
+      "main": [
+        [
+          {
+            "node": "Filter High-Player Steam Deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter High-Player Steam Deals": {
+      "main": [
+        [
+          {
+            "node": "Format Steam Deals for Slack & Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Steam Deals for Slack & Discord": {
+      "main": [
+        [
+          {
+            "node": "Send Steam Deals Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}

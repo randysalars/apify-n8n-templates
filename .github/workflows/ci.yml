@@ -15,8 +15,15 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Compile Python sources
         run: python3 -m py_compile starters/python/*.py scripts/*.py tests/*.py
+
+      - name: Verify affiliate query parameters
+        run: python3 scripts/apply_affiliate.py --code wn3iw2 --check
 
       - name: Run unit and template validation tests
         run: python3 -m unittest discover -s tests -v
@@ -28,3 +35,6 @@ jobs:
           python3 starters/python/mine_app_review_painpoints.py --dry-run > /dev/null
           python3 starters/python/woocommerce_store_leads.py --dry-run > /dev/null
           python3 starters/python/hacker_news_hiring_radar.py --dry-run > /dev/null
+          python3 starters/python/bluesky_social_monitor.py --dry-run > /dev/null
+          python3 starters/python/apple_podcasts_outreach.py --dry-run > /dev/null
+          python3 starters/python/steam_deals_tracker.py --dry-run > /dev/null

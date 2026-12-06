@@ -1,0 +1,269 @@
+{
+  "name": "06 - Bluesky Social Brand & Lead Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Bluesky Social Brand & Lead Monitor\n\n**Powered by Apify Actor:** [Bluesky Profiles, Author Feeds & Threads Scraper](https://apify.com/potent_armadillo_rf6/bluesky-social-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Run Bluesky Social Intel Actor** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Handles & Thresholds:** Edit **Set Handles & Monitor Thresholds** with target Bluesky handles/DIDs (or optional `searchQueries`) and `minLikes`.\n3. **Slack Channel:** Connect your Slack OAuth credential and replace `REPLACE_WITH_SLACK_CHANNEL_ID`.",
+        "height": 340,
+        "width": 500,
+        "color": 4
+      },
+      "id": "wf06-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Server-Side Likes Gate + Bio Email Extraction\n\nThe Actor runs with `includePosts: true`, `excludeReposts: true`, and `minLikes: 10` so low-engagement posts and reposts are skipped server-side before billing.\n\n**Filter Posts & Bio Email Leads** keeps high-engagement posts (`recordType === 'post'` with `likeCount >= minLikes`) AND profile records (`recordType === 'profile'`) that expose public `extractedEmails` in their bio.",
+        "height": 240,
+        "width": 460,
+        "color": 6
+      },
+      "id": "wf06-note-filter",
+      "name": "Filtering & Lead Qualification",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, 160]
+    },
+    {
+      "parameters": {},
+      "id": "wf06-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf06-schedule-trigger",
+      "name": "Daily 09:00 Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-handles",
+              "name": "handles",
+              "value": "={{ [\"bsky.app\", \"safety.bsky.app\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-search-queries",
+              "name": "searchQueries",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-include-posts",
+              "name": "includePosts",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-exclude-reposts",
+              "name": "excludeReposts",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-min-likes",
+              "name": "minLikes",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-posts",
+              "name": "maxPostsPerActor",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-items",
+              "name": "maxItems",
+              "value": 100,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf06-set-config",
+      "name": "Set Handles & Monitor Thresholds",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~bluesky-social-intel-actor/run-sync-get-dataset-items?timeout=120",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ handles: $json.handles, searchQueries: $json.searchQueries, includePosts: $json.includePosts, excludeReposts: $json.excludeReposts, minLikes: $json.minLikes, maxPostsPerActor: $json.maxPostsPerActor, maxItems: $json.maxItems }) }}",
+        "options": {
+          "timeout": 135000
+        }
+      },
+      "id": "wf06-http-apify",
+      "name": "Run Bluesky Social Intel Actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set Handles & Monitor Thresholds').first().json || {};\nconst minLikes = Number.isFinite(Number(cfg.minLikes)) ? Number(cfg.minLikes) : 10;\n\nconst seen = new Set();\nconst matched = [];\n\nfor (const item of $input.all()) {\n  const r = item.json;\n  if (!r || typeof r !== 'object') continue;\n\n  const recordType = String(r.recordType || '').trim();\n  const emails = Array.isArray(r.extractedEmails) ? r.extractedEmails.map((e) => String(e).trim()).filter(Boolean) : [];\n  const links = Array.isArray(r.extractedLinks) ? r.extractedLinks.map((u) => String(u).trim()).filter(Boolean) : [];\n  const hashtags = Array.isArray(r.hashtags) ? r.hashtags.map((h) => String(h).trim()).filter(Boolean) : [];\n\n  if (recordType === 'post') {\n    const likes = Number(r.likeCount || 0);\n    if (likes < minLikes) continue;\n    const id = String(r.uri || r.cid || r.postUrl || '').trim();\n    const dedupeKey = `bsky:post:${id}`;\n    if (!id || seen.has(dedupeKey)) continue;\n    seen.add(dedupeKey);\n\n    matched.push({\n      json: {\n        dedupeKey,\n        recordType: 'post',\n        handle: String(r.authorHandle || '').trim(),\n        displayName: String(r.authorDisplayName || r.authorHandle || '').trim(),\n        url: String(r.postUrl || '').trim(),\n        uri: String(r.uri || '').trim(),\n        likeCount: likes,\n        repostCount: Number(r.repostCount || 0),\n        replyCount: Number(r.replyCount || 0),\n        quoteCount: Number(r.quoteCount || 0),\n        followersCount: 0,\n        verified: false,\n        extractedEmails: [],\n        contactEmails: '',\n        extractedLinks: [],\n        hashtags,\n        hashtagsText: hashtags.join(', '),\n        externalUrl: r.externalUrl || '',\n        hasMedia: Boolean(r.hasMedia),\n        text: String(r.text || '').replace(/\\s+/g, ' ').trim(),\n        createdAt: r.createdAt || '',\n        source: r.source || '',\n        scrapedAt: r.scrapedAt || new Date().toISOString()\n      }\n    });\n  } else if (recordType === 'profile' && emails.length > 0) {\n    const id = String(r.did || r.handle || r.profileUrl || '').trim();\n    const dedupeKey = `bsky:profile:${id}`;\n    if (!id || seen.has(dedupeKey)) continue;\n    seen.add(dedupeKey);\n\n    matched.push({\n      json: {\n        dedupeKey,\n        recordType: 'profile',\n        handle: String(r.handle || '').trim(),\n        displayName: String(r.displayName || r.handle || '').trim(),\n        url: String(r.profileUrl || '').trim(),\n        uri: String(r.did || '').trim(),\n        likeCount: 0,\n        repostCount: 0,\n        replyCount: 0,\n        quoteCount: 0,\n        followersCount: Number(r.followersCount || 0),\n        verified: Boolean(r.verified),\n        extractedEmails: emails,\n        contactEmails: emails.join(', '),\n        extractedLinks: links,\n        hashtags: [],\n        hashtagsText: '',\n        externalUrl: links[0] || '',\n        hasMedia: false,\n        text: String(r.description || '').replace(/\\s+/g, ' ').trim(),\n        createdAt: r.createdAt || '',\n        source: r.source || '',\n        scrapedAt: r.scrapedAt || new Date().toISOString()\n      }\n    });\n  }\n}\n\nmatched.sort((a, b) => {\n  const aHasEmail = a.json.extractedEmails.length > 0 ? 1 : 0;\n  const bHasEmail = b.json.extractedEmails.length > 0 ? 1 : 0;\n  if (bHasEmail !== aHasEmail) return bHasEmail - aHasEmail;\n  if (b.json.likeCount !== a.json.likeCount) return b.json.likeCount - a.json.likeCount;\n  return b.json.followersCount - a.json.followersCount;\n});\n\nreturn matched;"
+      },
+      "id": "wf06-code-filter",
+      "name": "Filter Posts & Bio Email Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 600]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nif (rows.length === 0) {\n  return [];\n}\n\nconst bioLeads = rows.filter((r) => r.recordType === 'profile');\nconst topPosts = rows.filter((r) => r.recordType === 'post').slice(0, 10);\n\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `Bluesky Monitor Alert (${rows.length} items)`\n    }\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*High-Engagement Posts:* ${rows.length - bioLeads.length}  |  *Profiles with Bio Emails:* ${bioLeads.length}`\n    }\n  },\n  { type: 'divider' }\n];\n\nfor (const lead of bioLeads.slice(0, 5)) {\n  const profileLink = lead.url ? `<${lead.url}|@${lead.handle}>` : `@${lead.handle}`;\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `:email: *Bio Lead:* ${lead.displayName} (${profileLink}) — ${lead.followersCount.toLocaleString()} followers\\n*Emails:* ${lead.contactEmails}`\n    }\n  });\n}\n\nfor (const post of topPosts) {\n  const postLink = post.url ? `<${post.url}|View Post>` : 'No URL';\n  const snippet = post.text.slice(0, 200);\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*@${post.handle}*  •  :heart: ${post.likeCount}  :repeat: ${post.repostCount}  :speech_balloon: ${post.replyCount}  •  ${postLink}\\n${snippet}`\n    }\n  });\n}\n\nreturn [\n  {\n    json: {\n      slackText: `Bluesky Monitor: ${rows.length - bioLeads.length} high-engagement posts, ${bioLeads.length} bio email leads`,\n      slackBlocks: blocks,\n      postCount: rows.length - bioLeads.length,\n      bioLeadCount: bioLeads.length\n    }\n  }\n];"
+      },
+      "id": "wf06-code-slack",
+      "name": "Format Bluesky Monitor Alert for Slack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 600]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slackBlocks) }}",
+        "text": "={{ $json.slackText }}",
+        "otherOptions": {}
+      },
+      "id": "wf06-slack-post",
+      "name": "Send Bluesky Monitor Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1560, 600],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot OAuth"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set Handles & Monitor Thresholds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 09:00 Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Handles & Monitor Thresholds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Handles & Monitor Thresholds": {
+      "main": [
+        [
+          {
+            "node": "Run Bluesky Social Intel Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Bluesky Social Intel Actor": {
+      "main": [
+        [
+          {
+            "node": "Filter Posts & Bio Email Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Posts & Bio Email Leads": {
+      "main": [
+        [
+          {
+            "node": "Format Bluesky Monitor Alert for Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Bluesky Monitor Alert for Slack": {
+      "main": [
+        [
+          {
+            "node": "Send Bluesky Monitor Alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}
