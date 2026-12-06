@@ -29,6 +29,9 @@ VALID_ACTOR_API_IDS = {
     "potent_armadillo_rf6~steam-games-intel-actor",
     "potent_armadillo_rf6~sec-form-d-intel-actor",
     "potent_armadillo_rf6~github-repo-intel-actor",
+    "potent_armadillo_rf6~yc-companies-intel-actor",
+    "potent_armadillo_rf6~usaspending-contracts-intel-actor",
+    "potent_armadillo_rf6~package-registry-intel-actor",
 }
 
 LIVE_STORE_SLUGS = {
@@ -47,6 +50,9 @@ PENDING_STORE_SLUGS = {
     "steam-games-intel-actor",
     "sec-form-d-intel-actor",
     "github-repo-intel-actor",
+    "yc-companies-intel-actor",
+    "usaspending-contracts-intel-actor",
+    "package-registry-intel-actor",
 }
 
 EXPECTED_STARTERS = {
@@ -60,6 +66,9 @@ EXPECTED_STARTERS = {
     "steam_deals_tracker.py",
     "sec_form_d_funding_radar.py",
     "github_rising_repos_leads.py",
+    "yc_startups_leads.py",
+    "usaspending_govcon_radar.py",
+    "package_adoption_leads.py",
 }
 
 SECRET_PATTERNS = (
@@ -76,7 +85,7 @@ STORE_URL_RE = re.compile(r"https://apify\.com/potent_armadillo_rf6/[a-z0-9-]+(?
 class TestN8nWorkflowTemplates(unittest.TestCase):
     def test_expected_workflows_and_starters_present(self) -> None:
         wf_files = sorted(WORKFLOWS_DIR.glob("*.json"))
-        self.assertEqual(len(wf_files), 10)
+        self.assertEqual(len(wf_files), 13)
         starter_files = {p.name for p in STARTERS_DIR.glob("*.py")}
         self.assertEqual(starter_files, EXPECTED_STARTERS)
 
@@ -181,7 +190,11 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
             "APIFY_TOKEN",
             "APIFY_API_TOKEN",
             "SIGNAL_FEEDS_API_KEY",
-            "all 10 workflows",
+            "all 13 workflows",
+            "15 fast, browserless, Pay-Per-Event Apify Actors",
+            "yc-companies-intel-actor",
+            "usaspending-contracts-intel-actor",
+            "package-registry-intel-actor",
         ):
             self.assertIn(expected, readme_text)
 
@@ -203,11 +216,17 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
             "SIGNAL_FEEDS_API_KEY",
             "sec-form-d-intel-actor",
             "github-repo-intel-actor",
-            "8 suites",
-            "12-Actor",
-            "Full 12-Actor inventory",
+            "yc-companies-intel-actor",
+            "usaspending-contracts-intel-actor",
+            "package-registry-intel-actor",
+            "11 suites",
+            "15-Actor",
+            "Full 15-Actor inventory",
             "`funding`:",
             "`devtools`:",
+            "`startups`:",
+            "`govcon`:",
+            "`packages`:",
             "smithery.ai",
             "mcp.so",
             "glama.ai",
@@ -220,10 +239,13 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
 
         listings_text = (REPO_ROOT / "docs" / "n8n-community-listings.md").read_text(encoding="utf-8")
         for expected in (
-            "10 workflows",
-            "12 Apify Actors",
+            "13 workflows",
+            "15 Apify Actors",
             "sec-form-d-intel-actor",
             "github-repo-intel-actor",
+            "yc-companies-intel-actor",
+            "usaspending-contracts-intel-actor",
+            "package-registry-intel-actor",
         ):
             self.assertIn(expected, listings_text)
 
@@ -235,15 +257,23 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
         self.assertEqual(found_store_urls, expected_live_urls)
 
     def test_no_pending_actor_store_urls(self) -> None:
+        self.assertEqual(len(PENDING_STORE_SLUGS), 10)
         target_files = [
             REPO_ROOT / "README.md",
             *sorted(WORKFLOWS_DIR.glob("*.json")),
+            *sorted(STARTERS_DIR.glob("*.py")),
             *sorted((REPO_ROOT / "docs").rglob("*.md")),
         ]
-        self.assertGreaterEqual(len(target_files), 15)
+        self.assertGreaterEqual(len(target_files), 31)
         slug_re = re.compile(r"https://apify\.com/potent_armadillo_rf6/([a-z0-9-]+)")
         for path in target_files:
             content = path.read_text(encoding="utf-8")
+            for pending_slug in PENDING_STORE_SLUGS:
+                self.assertNotIn(
+                    f"https://apify.com/potent_armadillo_rf6/{pending_slug}",
+                    content,
+                    f"Pending Actor Store URL found in {path.relative_to(REPO_ROOT)}: {pending_slug}",
+                )
             for url in STORE_URL_RE.findall(content):
                 for pending_slug in PENDING_STORE_SLUGS:
                     self.assertNotIn(
@@ -1062,6 +1092,316 @@ class TestPythonStartersDryRun(unittest.TestCase):
         self.assertEqual(len(js_slack), 1)
         self.assertEqual(js_slack[0]["json"]["totalHotLeads"], 2)
         self.assertIn("acme-dev/fast-mcp", js_slack[0]["json"]["slackBlocks"][3]["text"]["text"])
+
+    def test_yc_startups_starter_dry_run(self) -> None:
+        data = self._run_dry("yc_startups_leads.py")
+        self.assertIn("potent_armadillo_rf6~yc-companies-intel-actor", data["endpoint"])
+        self.assertTrue(data["payload"]["onlyHiring"])
+        self.assertEqual(data["payload"]["industries"], ["B2B"])
+        self.assertEqual(data["payload"]["statuses"], ["Active"])
+        self.assertEqual(data["payload"]["minTeamSize"], 5)
+        self.assertEqual(data["payload"]["maxTeamSize"], 250)
+
+    def test_usaspending_govcon_starter_dry_run(self) -> None:
+        data = self._run_dry("usaspending_govcon_radar.py")
+        self.assertIn("potent_armadillo_rf6~usaspending-contracts-intel-actor", data["endpoint"])
+        self.assertEqual(data["payload"]["awardTypeCodes"], ["A", "B", "C", "D"])
+        self.assertEqual(data["payload"]["minAwardAmountUsd"], 100000.0)
+        self.assertTrue(data["payload"]["includeAwardDetails"])
+        self.assertEqual(data["payload"]["lookbackDays"], 14)
+
+    def test_package_adoption_starter_dry_run(self) -> None:
+        data = self._run_dry("package_adoption_leads.py")
+        self.assertIn("potent_armadillo_rf6~package-registry-intel-actor", data["endpoint"])
+        self.assertTrue(data["payload"]["includeDownloadStats"])
+        self.assertEqual(data["payload"]["minWeeklyDownloads"], 10000)
+        self.assertEqual(data["payload"]["npmQueries"], ["mcp", "ai-agent", "llm-sdk"])
+        self.assertEqual(data["payload"]["pypiPackages"], ["mcp", "pydantic-ai", "fastmcp"])
+
+    def test_yc_startups_real_schema_python_and_js(self) -> None:
+        sample_rows = [
+            {
+                "name": "VectorScale AI",
+                "batch": "W25",
+                "status": "Active",
+                "stage": "Early",
+                "isHiring": True,
+                "teamSize": 18,
+                "industry": "B2B",
+                "subindustry": "Engineering, Product and Design",
+                "oneLiner": "Distributed inference engine for enterprise teams.",
+                "allLocations": "San Francisco, CA, USA",
+                "website": "https://vectorscale.ai",
+                "ycUrl": "https://www.ycombinator.com/companies/vectorscale-ai",
+                "topCompany": False,
+                "nonprofit": False,
+                "launchedAt": 1738368000,
+                "tags": ["Artificial Intelligence", "B2B", "Infrastructure"],
+            },
+            {
+                "name": "ScaleFlow Ops",
+                "batch": "S21",
+                "status": "Active",
+                "stage": "Growth",
+                "isHiring": True,
+                "teamSize": 95,
+                "industry": "B2B",
+                "subindustry": "Operations",
+                "oneLiner": "Automated compliance workflows for regulated SaaS.",
+                "allLocations": "New York, NY, USA",
+                "website": "https://scaleflow.io",
+                "ycUrl": "https://www.ycombinator.com/companies/scaleflow-ops",
+                "topCompany": True,
+                "nonprofit": False,
+                "launchedAt": 1625097600,
+                "tags": ["B2B", "Compliance", "SaaS"],
+            },
+            {
+                "name": "OpenCare Foundation",
+                "batch": "W24",
+                "status": "Active",
+                "stage": "Early",
+                "isHiring": True,
+                "teamSize": 12,
+                "industry": "Healthcare",
+                "subindustry": "Nonprofit",
+                "oneLiner": "Public health clinics software.",
+                "allLocations": "Remote",
+                "website": "https://opencare.org",
+                "ycUrl": "https://www.ycombinator.com/companies/opencare-foundation",
+                "topCompany": False,
+                "nonprofit": True,
+                "launchedAt": 1706745600,
+                "tags": ["Nonprofit"],
+            },
+            {
+                "name": "Quiet Labs",
+                "batch": "S24",
+                "status": "Active",
+                "stage": "Early",
+                "isHiring": False,
+                "teamSize": 10,
+                "industry": "B2B",
+                "subindustry": "Analytics",
+                "oneLiner": "Not hiring right now.",
+                "allLocations": "San Francisco, CA, USA",
+                "website": "https://quietlabs.dev",
+                "ycUrl": "https://www.ycombinator.com/companies/quiet-labs",
+                "topCompany": False,
+                "nonprofit": False,
+                "launchedAt": 1719792000,
+                "tags": ["Analytics"],
+            },
+        ]
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import yc_startups_leads as yc_mod
+        finally:
+            sys.path.pop(0)
+
+        py_rows = yc_mod.normalize_yc_company_rows(
+            sample_rows,
+            hiring_only=True,
+            exclude_nonprofits=True,
+            min_team_size=5,
+        )
+        self.assertEqual(len(py_rows), 2)
+        self.assertEqual(py_rows[0]["name"], "ScaleFlow Ops")
+        self.assertTrue(py_rows[0]["topCompany"])
+        self.assertEqual(py_rows[0]["teamSize"], 95)
+        self.assertEqual(py_rows[1]["name"], "VectorScale AI")
+        self.assertEqual(py_rows[1]["tags"], ["Artificial Intelligence", "B2B", "Infrastructure"])
+
+        js_out = self._run_node_code(
+            "11-yc-startups-hiring-leads-crm.json",
+            "wf11-code-filter",
+            sample_rows,
+            {"minTeamSize": 5, "onlyHiring": True},
+        )
+        self.assertEqual(len(js_out), 2)
+        j0 = js_out[0]["json"]
+        self.assertEqual(j0["name"], "ScaleFlow Ops")
+        self.assertTrue(j0["topCompany"])
+        self.assertEqual(j0["tagsText"], "B2B, Compliance, SaaS")
+        self.assertEqual(j0["crmPayload"]["ycUrl"], sample_rows[1]["ycUrl"])
+        self.assertEqual(js_out[1]["json"]["name"], "VectorScale AI")
+
+    def test_usaspending_govcon_real_schema_python_and_js(self) -> None:
+        sample_rows = [
+            {
+                "awardId": "W911QY26C0042",
+                "recipientName": "Apex Cyber Defense LLC",
+                "recipientUei": "K8M3N9P2Q4R1",
+                "awardAmount": 2450000,
+                "awardingAgency": "Department of Defense",
+                "awardingSubAgency": "Department of the Army",
+                "contractAwardType": "Definitive Contract",
+                "startDate": "2026-12-01",
+                "endDate": "2028-11-30",
+                "placeOfPerformanceState": "VA",
+                "naicsCode": "541512",
+                "pscCode": "D310",
+                "description": "Zero-trust cloud security engineering support",
+                "usaspendingUrl": "https://www.usaspending.gov/award/CONT_AWD_W911QY26C0042",
+                "generatedInternalId": "CONT_AWD_W911QY26C0042",
+            },
+            {
+                "awardId": "GS35F0119Y",
+                "recipientName": "Federal AI Systems Inc.",
+                "recipientUei": "M4P8L2W9Z1Q7",
+                "awardAmount": 850000,
+                "awardingAgency": "General Services Administration",
+                "awardingSubAgency": "Federal Acquisition Service",
+                "contractAwardType": "Delivery Order",
+                "startDate": "2026-12-03",
+                "endDate": "2027-12-02",
+                "placeOfPerformanceState": "MD",
+                "naicsCode": "541511",
+                "pscCode": "DA01",
+                "description": "Custom AI workflow modernization",
+                "usaspendingUrl": "https://www.usaspending.gov/award/CONT_AWD_GS35F0119Y",
+                "generatedInternalId": "CONT_AWD_GS35F0119Y",
+            },
+            {
+                "awardId": "TINY0001",
+                "recipientName": "Small Vendor Co",
+                "recipientUei": "X1Y2Z3A4B5C6",
+                "awardAmount": 25000,
+                "awardingAgency": "Department of Commerce",
+                "placeOfPerformanceState": "DC",
+                "naicsCode": "541519",
+                "generatedInternalId": "CONT_AWD_TINY0001",
+            },
+        ]
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import usaspending_govcon_radar as gov_mod
+        finally:
+            sys.path.pop(0)
+
+        py_rows = gov_mod.normalize_govcon_award_rows(sample_rows, min_award_amount_usd=100000)
+        self.assertEqual(len(py_rows), 2)
+        self.assertEqual(py_rows[0]["awardId"], "W911QY26C0042")
+        self.assertEqual(py_rows[0]["recipientUei"], "K8M3N9P2Q4R1")
+        self.assertEqual(py_rows[0]["awardAmount"], 2450000)
+        self.assertEqual(py_rows[1]["awardId"], "GS35F0119Y")
+
+        js_filtered = self._run_node_code(
+            "12-usaspending-govcon-awards-radar.json",
+            "wf12-code-filter",
+            sample_rows,
+            {"minAwardAmountUsd": 100000},
+        )
+        self.assertEqual(len(js_filtered), 2)
+        j0 = js_filtered[0]["json"]
+        self.assertEqual(j0["awardId"], "W911QY26C0042")
+        self.assertEqual(j0["awardAmount"], 2450000)
+        self.assertEqual(j0["crmPayload"]["recipientUei"], "K8M3N9P2Q4R1")
+        self.assertEqual(js_filtered[1]["json"]["awardId"], "GS35F0119Y")
+
+        js_slack = self._run_node_code(
+            "12-usaspending-govcon-awards-radar.json",
+            "wf12-code-slack",
+            [item["json"] for item in js_filtered],
+        )
+        self.assertEqual(len(js_slack), 1)
+        self.assertEqual(js_slack[0]["json"]["totalAwards"], 2)
+        self.assertEqual(js_slack[0]["json"]["totalAwardVolumeUsd"], 3300000)
+        self.assertIn("Apex Cyber Defense LLC", js_slack[0]["json"]["slackBlocks"][3]["text"]["text"])
+
+    def test_package_adoption_real_schema_python_and_js(self) -> None:
+        sample_rows = [
+            {
+                "registry": "npm",
+                "packageName": "@modelcontextprotocol/sdk",
+                "latestVersion": "1.12.0",
+                "weeklyDownloads": 420000,
+                "monthlyDownloads": 1650000,
+                "dependentsCount": 890,
+                "qualityScore": 0.94,
+                "popularityScore": 0.91,
+                "maintenanceScore": 0.98,
+                "license": "MIT",
+                "leadMaintainerName": "Justin Spahr-Summers",
+                "leadMaintainerEmail": "maintainers@modelcontextprotocol.io",
+                "lastPublishedAt": "2026-12-04T18:20:00Z",
+                "repositoryUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
+                "registryUrl": "https://www.npmjs.com/package/@modelcontextprotocol/sdk",
+                "description": "TypeScript SDK for Model Context Protocol servers and clients",
+            },
+            {
+                "registry": "pypi",
+                "packageName": "fastmcp",
+                "latestVersion": "2.4.1",
+                "weeklyDownloads": 185000,
+                "monthlyDownloads": 710000,
+                "dependentsCount": 310,
+                "qualityScore": 0.92,
+                "popularityScore": 0.88,
+                "maintenanceScore": 0.96,
+                "license": "Apache-2.0",
+                "leadMaintainerName": "Jeremiah Lowin",
+                "leadMaintainerEmail": "team@jlowin.dev",
+                "lastPublishedAt": "2026-12-05T11:00:00Z",
+                "repositoryUrl": "https://github.com/jlowin/fastmcp",
+                "registryUrl": "https://pypi.org/project/fastmcp/",
+                "description": "The fast, Pythonic way to build MCP servers",
+            },
+            {
+                "registry": "npm",
+                "packageName": "tiny-experimental-cli",
+                "latestVersion": "0.0.2",
+                "weeklyDownloads": 120,
+                "monthlyDownloads": 450,
+                "leadMaintainerName": "Hobby Author",
+                "leadMaintainerEmail": "",
+                "repositoryUrl": "",
+            },
+        ]
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import package_adoption_leads as pkg_mod
+        finally:
+            sys.path.pop(0)
+
+        py_rows = pkg_mod.normalize_package_rows(
+            sample_rows,
+            min_weekly_downloads=10000,
+            qualified_only=True,
+        )
+        self.assertEqual(len(py_rows), 2)
+        self.assertEqual(py_rows[0]["packageName"], "@modelcontextprotocol/sdk")
+        self.assertEqual(py_rows[0]["weeklyDownloads"], 420000)
+        self.assertEqual(py_rows[0]["leadMaintainerEmail"], "maintainers@modelcontextprotocol.io")
+        self.assertTrue(py_rows[0]["isQualifiedMaintainerLead"])
+        self.assertEqual(py_rows[1]["packageName"], "fastmcp")
+
+        js_ranked = self._run_node_code(
+            "13-npm-pypi-package-adoption-leads.json",
+            "wf13-code-rank",
+            sample_rows,
+            {"minWeeklyDownloads": 10000},
+        )
+        self.assertEqual(len(js_ranked), 3)
+        self.assertEqual(js_ranked[0]["json"]["packageName"], "@modelcontextprotocol/sdk")
+        self.assertTrue(js_ranked[0]["json"]["isQualifiedMaintainerLead"])
+        self.assertEqual(js_ranked[1]["json"]["packageName"], "fastmcp")
+        self.assertTrue(js_ranked[1]["json"]["isQualifiedMaintainerLead"])
+        self.assertEqual(js_ranked[2]["json"]["packageName"], "tiny-experimental-cli")
+        self.assertFalse(js_ranked[2]["json"]["isQualifiedMaintainerLead"])
+
+        qualified = [item["json"] for item in js_ranked if item["json"]["isQualifiedMaintainerLead"]]
+        js_slack = self._run_node_code(
+            "13-npm-pypi-package-adoption-leads.json",
+            "wf13-code-slack",
+            qualified,
+        )
+        self.assertEqual(len(js_slack), 1)
+        self.assertEqual(js_slack[0]["json"]["totalQualifiedLeads"], 2)
+        self.assertIn("@modelcontextprotocol/sdk", js_slack[0]["json"]["slackBlocks"][3]["text"]["text"])
 
 
 if __name__ == "__main__":

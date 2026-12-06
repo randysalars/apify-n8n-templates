@@ -1,0 +1,352 @@
+{
+  "name": "12 - US Federal GovCon Awards Radar to Slack & CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## US Federal GovCon Awards Radar to Slack & CRM\n\n**Powered by Apify Actor:** US Federal Contracts & GovCon Awards Intel (`potent_armadillo_rf6/usaspending-contracts-intel-actor` — *Pending Store Listing*; [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch USASpending GovCon Awards** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **GovCon Filters:** Edit **Set GovCon Award Filters** (`keywords`, `naicsCodes`, `agencies`, `lookbackDays`, `minAwardAmountUsd`).\n3. **Slack & CRM Webhook:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and set `GOVCON_CRM_WEBHOOK_URL` (plus optional `GOVCON_CRM_WEBHOOK_SECRET`) in your n8n environment.",
+        "height": 340,
+        "width": 520,
+        "color": 4
+      },
+      "id": "wf12-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Award Value Gate & Federal Recipient Routing\n\n`minAwardAmountUsd: 100000` and `awardTypeCodes: [\"A\", \"B\", \"C\", \"D\"]` filter definitive federal contracts server-side before billing.\n\n**Normalize & Rank GovCon Awards** deduplicates on `govcon:<generatedInternalId || awardId>`, enforces `minAwardAmountUsd`, sorts by `awardAmount` descending, builds `crmPayload` for webhook sync, and feeds a Slack Block Kit digest.",
+        "height": 250,
+        "width": 470,
+        "color": 6
+      },
+      "id": "wf12-note-filter",
+      "name": "GovCon Qualification & Routing Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, 150]
+    },
+    {
+      "parameters": {},
+      "id": "wf12-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "wf12-schedule-trigger",
+      "name": "Daily 08:30 Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-keywords",
+              "name": "keywords",
+              "value": "={{ [\"cloud\", \"cybersecurity\", \"ai\", \"software\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-award-types",
+              "name": "awardTypeCodes",
+              "value": "={{ [\"A\", \"B\", \"C\", \"D\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-agencies",
+              "name": "agencies",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-naics",
+              "name": "naicsCodes",
+              "value": "={{ [\"541511\", \"541512\", \"541519\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-recipients",
+              "name": "recipientNames",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-start-date",
+              "name": "startDate",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "assign-end-date",
+              "name": "endDate",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "assign-lookback",
+              "name": "lookbackDays",
+              "value": 14,
+              "type": "number"
+            },
+            {
+              "id": "assign-min-award",
+              "name": "minAwardAmountUsd",
+              "value": 100000,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-award",
+              "name": "maxAwardAmountUsd",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "assign-states",
+              "name": "states",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-details",
+              "name": "includeAwardDetails",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-sort",
+              "name": "sort",
+              "value": "Award Amount",
+              "type": "string"
+            },
+            {
+              "id": "assign-order",
+              "name": "order",
+              "value": "desc",
+              "type": "string"
+            },
+            {
+              "id": "assign-max-items",
+              "name": "maxItems",
+              "value": 50,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf12-set-config",
+      "name": "Set GovCon Award Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~usaspending-contracts-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ keywords: $json.keywords, awardTypeCodes: $json.awardTypeCodes, agencies: $json.agencies, naicsCodes: $json.naicsCodes, recipientNames: $json.recipientNames, startDate: $json.startDate, endDate: $json.endDate, lookbackDays: $json.lookbackDays, minAwardAmountUsd: $json.minAwardAmountUsd, maxAwardAmountUsd: $json.maxAwardAmountUsd > 0 ? $json.maxAwardAmountUsd : null, states: $json.states, includeAwardDetails: $json.includeAwardDetails, sort: $json.sort, order: $json.order, maxItems: $json.maxItems }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf12-http-apify",
+      "name": "Fetch USASpending GovCon Awards",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set GovCon Award Filters').first().json || {};\nconst minAwardAmountUsd = Number.isFinite(Number(cfg.minAwardAmountUsd)) ? Number(cfg.minAwardAmountUsd) : 0;\n\nconst seen = new Set();\nconst awards = [];\n\nfor (const item of $input.all()) {\n  const a = item.json;\n  if (!a || typeof a !== 'object') continue;\n\n  const awardId = String(a.awardId || '').trim();\n  const recipientName = String(a.recipientName || '').trim();\n  const generatedInternalId = String(a.generatedInternalId || '').trim();\n  if (!awardId && !generatedInternalId) continue;\n  if (!recipientName) continue;\n\n  const awardAmount = typeof a.awardAmount === 'number' && Number.isFinite(a.awardAmount) ? a.awardAmount : null;\n  if (minAwardAmountUsd > 0 && (awardAmount === null || awardAmount < minAwardAmountUsd)) continue;\n\n  const rawKey = generatedInternalId || awardId;\n  const dedupeKey = `govcon:${rawKey}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const recipientUei = String(a.recipientUei || '').trim();\n  const awardingAgency = String(a.awardingAgency || '').trim();\n  const awardingSubAgency = String(a.awardingSubAgency || '').trim();\n  const contractAwardType = String(a.contractAwardType || '').trim();\n  const startDate = String(a.startDate || '').trim();\n  const endDate = String(a.endDate || '').trim();\n  const placeOfPerformanceState = String(a.placeOfPerformanceState || '').trim();\n  const naicsCode = String(a.naicsCode || '').trim();\n  const pscCode = String(a.pscCode || '').trim();\n  const description = String(a.description || '').replace(/\\s+/g, ' ').trim();\n  const usaspendingUrl = String(a.usaspendingUrl || '').trim();\n\n  const crmPayload = {\n    dedupeKey,\n    awardId,\n    recipientName,\n    recipientUei,\n    awardAmount,\n    awardingAgency,\n    awardingSubAgency,\n    contractAwardType,\n    startDate,\n    endDate,\n    placeOfPerformanceState,\n    naicsCode,\n    pscCode,\n    description,\n    usaspendingUrl,\n    generatedInternalId\n  };\n\n  const amountFmt = awardAmount !== null ? `$${awardAmount.toLocaleString('en-US')}` : 'Undisclosed';\n\n  awards.push({\n    json: {\n      dedupeKey,\n      awardId,\n      recipientName,\n      recipientUei,\n      awardAmount,\n      awardingAgency,\n      awardingSubAgency,\n      contractAwardType,\n      startDate,\n      endDate,\n      placeOfPerformanceState,\n      naicsCode,\n      pscCode,\n      description,\n      usaspendingUrl,\n      generatedInternalId,\n      crmPayload,\n      summaryLine: `${recipientName} (${placeOfPerformanceState || 'US'}) — ${amountFmt} from ${awardingAgency || 'Federal Agency'} (${awardId})`\n    }\n  });\n}\n\nawards.sort((a, b) => {\n  const aAmt = typeof a.json.awardAmount === 'number' ? a.json.awardAmount : -1;\n  const bAmt = typeof b.json.awardAmount === 'number' ? b.json.awardAmount : -1;\n  return bAmt - aAmt;\n});\n\nreturn awards;"
+      },
+      "id": "wf12-code-filter",
+      "name": "Normalize & Rank GovCon Awards",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 600]
+    },
+    {
+      "parameters": {
+        "jsCode": "const awards = $input.all().map((item) => item.json);\nif (awards.length === 0) {\n  return [];\n}\n\nconst topAwards = awards.slice(0, 10);\nconst totalAwardVolumeUsd = awards.reduce((sum, a) => sum + (typeof a.awardAmount === 'number' ? a.awardAmount : 0), 0);\n\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `US Federal GovCon Awards (${awards.length} awards)`\n    }\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Total Volume:* $${totalAwardVolumeUsd.toLocaleString('en-US')}  |  *Top ${topAwards.length} by Award Amount*`\n    }\n  },\n  { type: 'divider' }\n];\n\nfor (const award of topAwards) {\n  const amt = typeof award.awardAmount === 'number' ? `$${award.awardAmount.toLocaleString('en-US')}` : 'Undisclosed';\n  const linkPart = award.usaspendingUrl ? `<${award.usaspendingUrl}|${award.awardId || 'View Award'}>` : (award.awardId || 'Award');\n  const ueiPart = award.recipientUei ? ` • UEI: ${award.recipientUei}` : '';\n  const naicsPart = award.naicsCode ? ` • NAICS ${award.naicsCode}` : '';\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*${award.recipientName}* — *${amt}* (${linkPart})${ueiPart}\\n*Agency:* ${award.awardingAgency || 'Federal'}${award.awardingSubAgency ? ` / ${award.awardingSubAgency}` : ''}${naicsPart} • ${award.placeOfPerformanceState || 'US'}`\n    }\n  });\n}\n\nreturn [\n  {\n    json: {\n      slackText: `GovCon Radar: ${awards.length} federal contract awards totaling $${totalAwardVolumeUsd.toLocaleString('en-US')}`,\n      slackBlocks: blocks,\n      totalAwards: awards.length,\n      totalAwardVolumeUsd\n    }\n  }\n];"
+      },
+      "id": "wf12-code-slack",
+      "name": "Format GovCon Awards Digest for Slack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1280, 480]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slackBlocks) }}",
+        "text": "={{ $json.slackText }}",
+        "otherOptions": {}
+      },
+      "id": "wf12-slack-post",
+      "name": "Send GovCon Awards to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1560, 480],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.GOVCON_CRM_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Webhook-Secret",
+              "value": "={{ $env.GOVCON_CRM_WEBHOOK_SECRET || '' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.crmPayload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "wf12-http-crm",
+      "name": "Send GovCon Award to CRM Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 720]
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set GovCon Award Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 08:30 Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set GovCon Award Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set GovCon Award Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch USASpending GovCon Awards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch USASpending GovCon Awards": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Rank GovCon Awards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Rank GovCon Awards": {
+      "main": [
+        [
+          {
+            "node": "Format GovCon Awards Digest for Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send GovCon Award to CRM Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format GovCon Awards Digest for Slack": {
+      "main": [
+        [
+          {
+            "node": "Send GovCon Awards to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}

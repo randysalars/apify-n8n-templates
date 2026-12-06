@@ -1,0 +1,354 @@
+{
+  "name": "13 - npm & PyPI Package Adoption & Maintainer Leads",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## npm & PyPI Package Adoption & Maintainer Leads\n\n**Powered by Apify Actor:** npm & PyPI Package Adoption & Maintainer Intel (`potent_armadillo_rf6/package-registry-intel-actor` — *Pending Store Listing*; [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch npm & PyPI Package Intel** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Registry Filters:** Edit **Set Package Registry Filters** (`npmQueries`, `npmPackages`, `pypiPackages`, `minWeeklyDownloads`).\n3. **Slack & CRM Webhook:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and set `PACKAGES_CRM_WEBHOOK_URL` (plus optional `PACKAGES_CRM_WEBHOOK_SECRET`) in your n8n environment.",
+        "height": 340,
+        "width": 520,
+        "color": 4
+      },
+      "id": "wf13-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Download Velocity & Maintainer Lead Gate\n\n`minWeeklyDownloads: 10000` and `includeDownloadStats: true` filter low-adoption packages server-side before billing.\n\n**Rank Package Adoption & Maintainer Leads** deduplicates on `pkg:<registry>:<packageName>`, sorts by `weeklyDownloads` descending, and flags `isQualifiedMaintainerLead` (`weeklyDownloads >= minWeeklyDownloads` with `leadMaintainerEmail` or `repositoryUrl`) for Slack + CRM routing.",
+        "height": 250,
+        "width": 470,
+        "color": 6
+      },
+      "id": "wf13-note-filter",
+      "name": "Adoption & Maintainer Routing Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, 150]
+    },
+    {
+      "parameters": {},
+      "id": "wf13-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [2],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf13-schedule-trigger",
+      "name": "Weekly Tuesday 09:00 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-npm-queries",
+              "name": "npmQueries",
+              "value": "={{ [\"mcp\", \"ai-agent\", \"llm-sdk\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-npm-packages",
+              "name": "npmPackages",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-pypi-packages",
+              "name": "pypiPackages",
+              "value": "={{ [\"mcp\", \"pydantic-ai\", \"fastmcp\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-min-weekly",
+              "name": "minWeeklyDownloads",
+              "value": 10000,
+              "type": "number"
+            },
+            {
+              "id": "assign-download-stats",
+              "name": "includeDownloadStats",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-max-per-query",
+              "name": "maxPackagesPerQuery",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-items",
+              "name": "maxItems",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "assign-concurrency",
+              "name": "concurrency",
+              "value": 5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf13-set-config",
+      "name": "Set Package Registry Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~package-registry-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ npmQueries: $json.npmQueries, npmPackages: $json.npmPackages, pypiPackages: $json.pypiPackages, minWeeklyDownloads: $json.minWeeklyDownloads, includeDownloadStats: $json.includeDownloadStats, maxPackagesPerQuery: $json.maxPackagesPerQuery, maxItems: $json.maxItems, concurrency: $json.concurrency }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf13-http-apify",
+      "name": "Fetch npm & PyPI Package Intel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set Package Registry Filters').first().json || {};\nconst minWeeklyDownloads = Number.isFinite(Number(cfg.minWeeklyDownloads)) ? Number(cfg.minWeeklyDownloads) : 10000;\n\nconst seen = new Set();\nconst packages = [];\n\nfor (const item of $input.all()) {\n  const p = item.json;\n  if (!p || typeof p !== 'object') continue;\n\n  const registry = String(p.registry || '').trim().toLowerCase();\n  const packageName = String(p.packageName || '').trim();\n  if (!packageName) continue;\n\n  const dedupeKey = `pkg:${registry || 'unknown'}:${packageName.toLowerCase()}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const weeklyDownloads = typeof p.weeklyDownloads === 'number' && Number.isFinite(p.weeklyDownloads) ? Math.trunc(p.weeklyDownloads) : 0;\n  const monthlyDownloads = typeof p.monthlyDownloads === 'number' && Number.isFinite(p.monthlyDownloads) ? Math.trunc(p.monthlyDownloads) : 0;\n  const dependentsCount = typeof p.dependentsCount === 'number' && Number.isFinite(p.dependentsCount) ? Math.trunc(p.dependentsCount) : null;\n  const qualityScore = typeof p.qualityScore === 'number' && Number.isFinite(p.qualityScore) ? Number(p.qualityScore.toFixed(4)) : null;\n  const popularityScore = typeof p.popularityScore === 'number' && Number.isFinite(p.popularityScore) ? Number(p.popularityScore.toFixed(4)) : null;\n  const maintenanceScore = typeof p.maintenanceScore === 'number' && Number.isFinite(p.maintenanceScore) ? Number(p.maintenanceScore.toFixed(4)) : null;\n\n  const latestVersion = String(p.latestVersion || '').trim();\n  const license = String(p.license || '').trim();\n  const leadMaintainerName = String(p.leadMaintainerName || '').trim();\n  const leadMaintainerEmail = String(p.leadMaintainerEmail || '').trim();\n  const lastPublishedAt = String(p.lastPublishedAt || '').trim();\n  const repositoryUrl = String(p.repositoryUrl || '').trim();\n  const registryUrl = String(p.registryUrl || '').trim();\n  const description = String(p.description || '').replace(/\\s+/g, ' ').trim();\n\n  const hasMaintainerContact = Boolean(leadMaintainerEmail || repositoryUrl);\n  const isQualifiedMaintainerLead = weeklyDownloads >= minWeeklyDownloads && hasMaintainerContact;\n\n  const crmPayload = {\n    dedupeKey,\n    registry,\n    packageName,\n    latestVersion,\n    weeklyDownloads,\n    monthlyDownloads,\n    dependentsCount,\n    qualityScore,\n    popularityScore,\n    maintenanceScore,\n    license,\n    leadMaintainerName,\n    leadMaintainerEmail,\n    lastPublishedAt,\n    repositoryUrl,\n    registryUrl,\n    isQualifiedMaintainerLead\n  };\n\n  packages.push({\n    json: {\n      dedupeKey,\n      registry,\n      packageName,\n      latestVersion,\n      weeklyDownloads,\n      monthlyDownloads,\n      dependentsCount,\n      qualityScore,\n      popularityScore,\n      maintenanceScore,\n      license,\n      leadMaintainerName,\n      leadMaintainerEmail,\n      lastPublishedAt,\n      repositoryUrl,\n      registryUrl,\n      description,\n      hasMaintainerContact,\n      isQualifiedMaintainerLead,\n      crmPayload\n    }\n  });\n}\n\npackages.sort((a, b) => {\n  if (b.json.weeklyDownloads !== a.json.weeklyDownloads) {\n    return b.json.weeklyDownloads - a.json.weeklyDownloads;\n  }\n  return b.json.monthlyDownloads - a.json.monthlyDownloads;\n});\n\nreturn packages;"
+      },
+      "id": "wf13-code-rank",
+      "name": "Rank Package Adoption & Maintainer Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 600]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-qualified-package",
+              "leftValue": "={{ $json.isQualifiedMaintainerLead }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf13-if-qualified",
+      "name": "Route Qualified Package Leads",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1260, 600]
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $input.all().map((item) => item.json);\nif (leads.length === 0) {\n  return [];\n}\n\nconst topLeads = leads.slice(0, 10);\nconst blocks = [\n  {\n    type: 'header',\n    text: {\n      type: 'plain_text',\n      text: `npm & PyPI Package Adoption Leads (${leads.length} packages)`\n    }\n  },\n  {\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*Ranked by weeklyDownloads:* top ${topLeads.length} of ${leads.length} high-adoption packages`\n    }\n  },\n  { type: 'divider' }\n];\n\nfor (const pkg of topLeads) {\n  const contactParts = [];\n  if (pkg.leadMaintainerName) contactParts.push(pkg.leadMaintainerName);\n  if (pkg.leadMaintainerEmail) contactParts.push(pkg.leadMaintainerEmail);\n  const pkgLink = pkg.registryUrl ? `<${pkg.registryUrl}|${pkg.packageName}>` : pkg.packageName;\n  const repoLink = pkg.repositoryUrl ? ` • <${pkg.repositoryUrl}|Repo>` : '';\n  blocks.push({\n    type: 'section',\n    text: {\n      type: 'mrkdwn',\n      text: `*[${pkg.registry || 'pkg'}] ${pkgLink}* v${pkg.latestVersion || '?'} — *${pkg.weeklyDownloads.toLocaleString('en-US')}/wk* (${pkg.monthlyDownloads.toLocaleString('en-US')}/mo)${repoLink}\\n*Maintainer:* ${contactParts.join(' • ') || '_Repository contact only_'}`\n    }\n  });\n}\n\nreturn [\n  {\n    json: {\n      slackText: `Package Adoption Radar: ${leads.length} high-adoption npm/PyPI maintainer leads`,\n      slackBlocks: blocks,\n      totalQualifiedLeads: leads.length\n    }\n  }\n];"
+      },
+      "id": "wf13-code-slack",
+      "name": "Format Package Adoption Digest for Slack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1520, 480]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID"
+        },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify($json.slackBlocks) }}",
+        "text": "={{ $json.slackText }}",
+        "otherOptions": {}
+      },
+      "id": "wf13-slack-post",
+      "name": "Send Package Adoption Leads to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1780, 480],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot OAuth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PACKAGES_CRM_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Webhook-Secret",
+              "value": "={{ $env.PACKAGES_CRM_WEBHOOK_SECRET || '' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.crmPayload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "wf13-http-crm",
+      "name": "Send Package Maintainer Lead to CRM Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1520, 720]
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set Package Registry Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Tuesday 09:00 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Package Registry Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Package Registry Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch npm & PyPI Package Intel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch npm & PyPI Package Intel": {
+      "main": [
+        [
+          {
+            "node": "Rank Package Adoption & Maintainer Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank Package Adoption & Maintainer Leads": {
+      "main": [
+        [
+          {
+            "node": "Route Qualified Package Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Qualified Package Leads": {
+      "main": [
+        [
+          {
+            "node": "Format Package Adoption Digest for Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Package Maintainer Lead to CRM Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format Package Adoption Digest for Slack": {
+      "main": [
+        [
+          {
+            "node": "Send Package Adoption Leads to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}

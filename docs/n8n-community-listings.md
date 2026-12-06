@@ -1,8 +1,8 @@
 # n8n Community Templates & Launch Publishing Kit
 
-Ready-to-paste copy for submitting all 10 workflows to the [official n8n Templates library](https://n8n.io/workflows) plus Dev.to, Hashnode, and Reddit launch posts covering all 12 Apify Actors.
+Ready-to-paste copy for submitting all 13 workflows to the [official n8n Templates library](https://n8n.io/workflows) plus Dev.to, Hashnode, and Reddit launch posts covering all 15 Apify Actors.
 
-> Note on Apify Store Publication Status: Actors #1–#5 are **Live on Apify Store**. Actors #6–#12 (`woocommerce-store-intel-actor`, `bluesky-social-intel-actor`, `hacker-news-intel-actor`, `apple-podcasts-intel-actor`, `steam-games-intel-actor`, `sec-form-d-intel-actor`, and `github-repo-intel-actor`) are **Deployed & PPE-monetized; Pending Store Listing** (queued for Apify Store publication). Do not link or announce #6–#12 as public Store listings until publication completes; reference their slugs (`potent_armadillo_rf6/<slug>`) or [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev).
+> Note on Apify Store Publication Status: Actors #1–#5 are **Live on Apify Store**. Actors #6–#15 (`woocommerce-store-intel-actor`, `bluesky-social-intel-actor`, `hacker-news-intel-actor`, `apple-podcasts-intel-actor`, `steam-games-intel-actor`, `sec-form-d-intel-actor`, `github-repo-intel-actor`, `yc-companies-intel-actor`, `usaspending-contracts-intel-actor`, and `package-registry-intel-actor`) are **Deployed & PPE-monetized; Pending Store Listing** (queued for Apify Store publication). Do not link or announce #6–#15 as public Store listings until publication completes; reference their slugs (`potent_armadillo_rf6/<slug>`) or [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev).
 
 > Tip: Before publishing links publicly, run `python3 scripts/apply_affiliate.py --code YOUR_FPR_CODE` to inject `?fpr=YOUR_FPR_CODE` across `README.md`, `workflows/*.json`, `starters/python/*.py`, and `docs/**/*.md`.
 
@@ -239,6 +239,69 @@ Identify breakout developer tools and AI/MCP projects before they hit mainstream
 
 ---
 
+## Template 11: Y Combinator Hiring Startups to CRM & Google Sheets
+
+**File:** `workflows/11-yc-startups-hiring-leads-crm.json`  
+**Python Starter:** `starters/python/yc_startups_leads.py`  
+**Featured Actor:** Y Combinator Startups & Hiring Directory Intel (`potent_armadillo_rf6/yc-companies-intel-actor`, *Deployed & PPE-monetized; Pending Store Listing* — [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))
+
+### n8n Listing Metadata
+- **Title:** Weekly Y Combinator Hiring Startups Directory Leads to CRM Webhook & Google Sheets
+- **Category Tags:** `Sales Intelligence`, `Lead Generation`, `Startups`, `CRM`, `Google Sheets`
+- **SEO Summary (155 chars):** Pull actively hiring Y Combinator startups by batch, industry, and team size, exclude nonprofits, rank top companies first, and sync to CRM & Google Sheets.
+
+### Description (Paste into n8n Template Body)
+Keep an up-to-date outbound list of actively hiring Y Combinator companies. This workflow calls `potent_armadillo_rf6~yc-companies-intel-actor` with `onlyHiring: true`, `statuses: ["Active"]`, and `minTeamSize: 5` so non-hiring or solo entries are filtered server-side before billing. A Code node excludes nonprofits, deduplicates on `dedupeKey`, ranks `topCompany` and largest `teamSize` first, pushes `crmPayload` to your CRM webhook, and upserts rows into Google Sheets (`YCHiringStartups`).
+
+### Setup Steps
+1. Attach your Apify **HTTP Header Auth** credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) to **Fetch YC Hiring Startups**.
+2. Set `YC_CRM_WEBHOOK_URL` (and optional `YC_CRM_WEBHOOK_SECRET`) in your n8n environment for **Send YC Startup to CRM Webhook**.
+3. Connect Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `YCHiringStartups`) to deduplicate startups by `dedupeKey`.
+
+---
+
+## Template 12: US Federal GovCon Awards Radar to Slack & CRM
+
+**File:** `workflows/12-usaspending-govcon-awards-radar.json`  
+**Python Starter:** `starters/python/usaspending_govcon_radar.py`  
+**Featured Actor:** US Federal Contracts & GovCon Awards Intel (`potent_armadillo_rf6/usaspending-contracts-intel-actor`, *Deployed & PPE-monetized; Pending Store Listing* — [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))
+
+### n8n Listing Metadata
+- **Title:** Daily US Federal Contracts & GovCon Awards Radar (USASpending.gov) to Slack & CRM
+- **Category Tags:** `GovCon`, `Sales Intelligence`, `Lead Generation`, `Slack`, `CRM`
+- **SEO Summary (155 chars):** Monitor newly awarded US Federal contracts by NAICS, agency, and dollar threshold, rank by awardAmount, and route GovCon recipient leads to Slack and CRM.
+
+### Description (Paste into n8n Template Body)
+Spot prime and subcontracting opportunities as soon as federal contract awards clear USASpending.gov. This workflow queries `potent_armadillo_rf6~usaspending-contracts-intel-actor` with `minAwardAmountUsd: 100000` and `awardTypeCodes: ["A", "B", "C", "D"]`, sorts awards by `awardAmount` descending, builds a Slack Block Kit summary with total awarded volume and recipient UEI codes, and forwards `crmPayload` to your CRM webhook.
+
+### Setup Steps
+1. Attach your Apify **HTTP Header Auth** credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) to **Fetch USASpending GovCon Awards**.
+2. Edit **Set GovCon Award Filters** (`keywords`, `naicsCodes`, `agencies`, `lookbackDays`, `minAwardAmountUsd`).
+3. Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and set `GOVCON_CRM_WEBHOOK_URL` (plus optional `GOVCON_CRM_WEBHOOK_SECRET`) in your n8n environment.
+
+---
+
+## Template 13: npm & PyPI Package Adoption & Maintainer Leads
+
+**File:** `workflows/13-npm-pypi-package-adoption-leads.json`  
+**Python Starter:** `starters/python/package_adoption_leads.py`  
+**Featured Actor:** npm & PyPI Package Adoption & Maintainer Intel (`potent_armadillo_rf6/package-registry-intel-actor`, *Deployed & PPE-monetized; Pending Store Listing* — [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))
+
+### n8n Listing Metadata
+- **Title:** Weekly npm & PyPI Package Adoption & Maintainer Leads Router (`weeklyDownloads`) to Slack & CRM
+- **Category Tags:** `Developer Tools`, `Lead Generation`, `Open Source`, `Slack`, `CRM`
+- **SEO Summary (155 chars):** Track fast-growing npm and PyPI packages by weeklyDownloads, extract leadMaintainerEmail and repo URLs, and route qualified DevTools leads to Slack & CRM.
+
+### Description (Paste into n8n Template Body)
+Discover high-velocity open-source SDKs and CLI maintainers across both npm and PyPI. This workflow queries `potent_armadillo_rf6~package-registry-intel-actor` with `minWeeklyDownloads: 10000` and `includeDownloadStats: true`, ranks packages by `weeklyDownloads` descending, gates on qualified maintainer leads (`leadMaintainerEmail` or `repositoryUrl`), posts a Slack Block Kit digest, and forwards `crmPayload` to your CRM webhook.
+
+### Setup Steps
+1. Attach your Apify **HTTP Header Auth** credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) to **Fetch npm & PyPI Package Intel**.
+2. Edit **Set Package Registry Filters** (`npmQueries`, `npmPackages`, `pypiPackages`, `minWeeklyDownloads`).
+3. Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and set `PACKAGES_CRM_WEBHOOK_URL` (plus optional `PACKAGES_CRM_WEBHOOK_SECRET`) in your n8n environment.
+
+---
+
 ## Proof-First Developer Tutorial Drafts
 
 1. [`docs/tutorials/01-shopify-woocommerce-lead-enrichment-n8n.md`](tutorials/01-shopify-woocommerce-lead-enrichment-n8n.md)
@@ -251,16 +314,16 @@ Identify breakout developer tools and AI/MCP projects before they hit mainstream
 
 ### Dev.to Article Draft
 
-**Title:** 10 Zero-Browser n8n Workflows for Lead Enrichment, Hiring Radars, Review Mining, SEC Form D, GitHub, and Social Intel
+**Title:** 13 Zero-Browser n8n Workflows for Lead Enrichment, Hiring Radars, Review Mining, SEC Form D, YC, GovCon, GitHub & Package Intel
 
 **Body Outline:**
 - **The Problem:** Most scraping workflows in n8n rely on brittle headless browsers that hit 403s, burn proxies, and break on DOM changes.
-- **The Solution:** Pair n8n with 12 zero-browser, Pay-Per-Event JSON APIs on Apify (templates & Python starters at [apify-n8n-templates](https://github.com/randysalars/apify-n8n-templates); live JSON/CSV samples on [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev)):
+- **The Solution:** Pair n8n with 15 zero-browser, Pay-Per-Event JSON APIs on Apify (templates & Python starters at [apify-n8n-templates](https://github.com/randysalars/apify-n8n-templates); live JSON/CSV samples on [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev)):
   - *Live on Apify Store (5 Actors):*
     1. **Shopify + Klaviyo Lead Enrichment:** [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) detects 24 e-commerce apps, contact emails, and sitemap catalog counts even when `/products.json` is blocked.
     2. **5-Platform ATS Hiring & Salary Radar:** Combine [Greenhouse/Lever/Ashby](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) and [Workday/SmartRecruiters](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2) into one normalized Slack digest.
     3. **Cross-Store 1-2 Star App Review Miner:** Combine [Apple App Store Intel](https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2) and [Google Play Intel](https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2) with `reviewsOnly: true` and `maxRating: 2`.
-  - *Deployed & PPE-monetized; Pending Store Listing (7 Actors):*
+  - *Deployed & PPE-monetized; Pending Store Listing (10 Actors):*
     4. **WooCommerce & WordPress Store Leads:** `potent_armadillo_rf6/woocommerce-store-intel-actor` *(Pending Store Listing)* extracts themes, plugins, contact emails, social links, and sitemap product counts.
     5. **Hacker News Who's Hiring Remote Radar:** `potent_armadillo_rf6/hacker-news-intel-actor` *(Pending Store Listing)* filters remote hiring posts by tech keywords and disclosed compensation.
     6. **Bluesky Brand & Bio Email Monitor:** `potent_armadillo_rf6/bluesky-social-intel-actor` *(Pending Store Listing)* tracks high-engagement posts and bio `extractedEmails`.
@@ -268,14 +331,17 @@ Identify breakout developer tools and AI/MCP projects before they hit mainstream
     8. **Steam Deals & Live Player Count Tracker:** `potent_armadillo_rf6/steam-games-intel-actor` *(Pending Store Listing)* pairs `30%+` discounts with `1,000+` concurrent players.
     9. **SEC Form D Funded Startups -> CRM / Webhook:** `potent_armadillo_rf6/sec-form-d-intel-actor` *(Pending Store Listing)* tracks non-pooled Tech/Biotech/Healthcare/SaaS raises ($250K+ sold) with executive contacts.
     10. **GitHub Rising Repos & Maintainer Leads:** `potent_armadillo_rf6/github-repo-intel-actor` *(Pending Store Listing)* ranks breakout repositories by `starsPerDay` and enriches maintainer emails and X handles.
+    11. **Y Combinator Hiring Startups -> CRM & Sheets:** `potent_armadillo_rf6/yc-companies-intel-actor` *(Pending Store Listing)* filters active hiring YC startups by batch, industry, and team size.
+    12. **US Federal GovCon Awards Radar -> Slack & CRM:** `potent_armadillo_rf6/usaspending-contracts-intel-actor` *(Pending Store Listing)* tracks USASpending federal awards by NAICS, agency, UEI, and award amount.
+    13. **npm & PyPI Package Adoption & Maintainer Leads:** `potent_armadillo_rf6/package-registry-intel-actor` *(Pending Store Listing)* ranks fast-growing npm and PyPI packages by `weeklyDownloads` with maintainer contacts.
 - **Try Without Spending Credits:** Clone [randysalars/apify-n8n-templates](https://github.com/randysalars/apify-n8n-templates) and run any Python script with `--dry-run` to inspect exact REST payloads before running live, or explore samples at [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev).
 
 ### Reddit Post (`r/n8n` / `r/SaaS`)
 
-**Title:** I built 10 import-ready n8n templates + zero-dep Python starters across 12 browserless data pipelines (Shopify/WooCommerce, 5-ATS + HN, App Reviews, Bluesky, Podcasts, Steam, SEC Form D, GitHub)
+**Title:** I built 13 import-ready n8n templates + zero-dep Python starters across 15 browserless data pipelines (Shopify/WooCommerce, 5-ATS + HN, App Reviews, Bluesky, Podcasts, Steam, SEC Form D, YC, GovCon, GitHub, npm/PyPI)
 
 **Body:**
-Sharing 10 production n8n workflow JSONs (plus 10 zero-dependency Python CLI starters) at [randysalars/apify-n8n-templates](https://github.com/randysalars/apify-n8n-templates) covering 12 browserless Apify Actors (5 currently live on Apify Store, and 7 deployed & PPE-monetized with Pending Store Listing; live JSON/CSV samples on [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev)):
+Sharing 13 production n8n workflow JSONs (plus 13 zero-dependency Python CLI starters) at [randysalars/apify-n8n-templates](https://github.com/randysalars/apify-n8n-templates) covering 15 browserless Apify Actors (5 currently live on Apify Store, and 10 deployed & PPE-monetized with Pending Store Listing; live JSON/CSV samples on [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev)):
 
 1. **Shopify + Klaviyo/Gorgias Lead Enrichment -> Google Sheets:** [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) *(Live on Apify Store)*
 2. **Daily Competitor Hiring & Salary Radar -> Slack + Sheets:** [Greenhouse/Lever/Ashby](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) + [Workday/SmartRecruiters](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2) *(Live on Apify Store)*
@@ -287,5 +353,8 @@ Sharing 10 production n8n workflow JSONs (plus 10 zero-dependency Python CLI sta
 8. **Steam Deals & Live Player Count Tracker -> Slack / Discord:** `potent_armadillo_rf6/steam-games-intel-actor` *(Deployed & PPE-monetized; Pending Store Listing)*
 9. **SEC Form D Funded Startups -> CRM / Webhook + Sheets:** `potent_armadillo_rf6/sec-form-d-intel-actor` *(Deployed & PPE-monetized; Pending Store Listing)*
 10. **GitHub Rising Repos & Maintainer Leads -> Slack + CRM:** `potent_armadillo_rf6/github-repo-intel-actor` *(Deployed & PPE-monetized; Pending Store Listing)*
+11. **Y Combinator Hiring Startups -> CRM Webhook + Sheets:** `potent_armadillo_rf6/yc-companies-intel-actor` *(Deployed & PPE-monetized; Pending Store Listing)*
+12. **US Federal GovCon Awards Radar -> Slack + CRM:** `potent_armadillo_rf6/usaspending-contracts-intel-actor` *(Deployed & PPE-monetized; Pending Store Listing)*
+13. **npm & PyPI Package Adoption & Maintainer Leads -> Slack + CRM:** `potent_armadillo_rf6/package-registry-intel-actor` *(Deployed & PPE-monetized; Pending Store Listing)*
 
 All workflows use standard n8n credential placeholders (no hardcoded tokens) and ship with `--dry-run` Python starters if you prefer running them from cron/CI. Happy to answer questions on the n8n Code nodes or Apify sync payloads!

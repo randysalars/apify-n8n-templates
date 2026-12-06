@@ -1,0 +1,306 @@
+{
+  "name": "11 - Y Combinator Hiring Startups to CRM & Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Y Combinator Hiring Startups to CRM & Google Sheets\n\n**Powered by Apify Actor:** Y Combinator Startups & Hiring Directory Intel (`potent_armadillo_rf6/yc-companies-intel-actor` — *Pending Store Listing*; [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch YC Hiring Startups** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **CRM Webhook Env Vars:** Set `YC_CRM_WEBHOOK_URL` (and optional `YC_CRM_WEBHOOK_SECRET`) in your n8n environment so **Send YC Startup to CRM Webhook** posts `$json.crmPayload` with zero hardcoded secrets.\n3. **Google Sheets CRM Archive:** Connect Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `YCHiringStartups`) to deduplicate startups by `dedupeKey`.",
+        "height": 340,
+        "width": 520,
+        "color": 4
+      },
+      "id": "wf11-note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 100]
+    },
+    {
+      "parameters": {
+        "content": "## Hiring Gate, Non-Profit Exclusion & Ranking\n\n`onlyHiring: true`, `statuses: [\"Active\"]`, and `minTeamSize: 5` filter out non-hiring or solo listings server-side before billing.\n\n**Filter & Format YC Hiring Startups** removes nonprofits, deduplicates on `yc:<ycUrl || name:batch>`, ranks `topCompany` and largest `teamSize` first, flattens `tags` for Google Sheets, and builds `crmPayload`.",
+        "height": 240,
+        "width": 460,
+        "color": 6
+      },
+      "id": "wf11-note-filter",
+      "name": "YC Qualification & CRM Logic",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [960, 160]
+    },
+    {
+      "parameters": {},
+      "id": "wf11-manual-trigger",
+      "name": "When clicking Execute workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 520]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "wf11-schedule-trigger",
+      "name": "Weekly Monday 08:00 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 700]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-batches",
+              "name": "batches",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-industries",
+              "name": "industries",
+              "value": "={{ [\"B2B\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-keywords",
+              "name": "keywords",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-regions",
+              "name": "regions",
+              "value": "={{ [] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-statuses",
+              "name": "statuses",
+              "value": "={{ [\"Active\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "assign-only-hiring",
+              "name": "onlyHiring",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "assign-min-team",
+              "name": "minTeamSize",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-team",
+              "name": "maxTeamSize",
+              "value": 250,
+              "type": "number"
+            },
+            {
+              "id": "assign-max-items",
+              "name": "maxItems",
+              "value": 50,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "wf11-set-config",
+      "name": "Set YC Startup Filters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~yc-companies-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ batches: $json.batches, industries: $json.industries, keywords: $json.keywords, regions: $json.regions, statuses: $json.statuses, onlyHiring: $json.onlyHiring, minTeamSize: $json.minTeamSize, maxTeamSize: $json.maxTeamSize, maxItems: $json.maxItems }) }}",
+        "options": {
+          "timeout": 195000
+        }
+      },
+      "id": "wf11-http-apify",
+      "name": "Fetch YC Hiring Startups",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 600],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Set YC Startup Filters').first().json || {};\nconst minTeamSize = Number.isFinite(Number(cfg.minTeamSize)) ? Number(cfg.minTeamSize) : 0;\nconst hiringOnly = cfg.onlyHiring !== false;\nconst excludeNonprofits = cfg.excludeNonprofits !== false;\n\nconst seen = new Set();\nconst startups = [];\n\nfor (const item of $input.all()) {\n  const c = item.json;\n  if (!c || typeof c !== 'object') continue;\n\n  const name = String(c.name || '').trim();\n  if (!name) continue;\n\n  const isHiring = c.isHiring === true;\n  if (hiringOnly && !isHiring) continue;\n\n  const nonprofit = c.nonprofit === true;\n  if (excludeNonprofits && nonprofit) continue;\n\n  const teamSize = typeof c.teamSize === 'number' && Number.isFinite(c.teamSize) ? Math.trunc(c.teamSize) : null;\n  if (minTeamSize > 0 && (teamSize === null || teamSize < minTeamSize)) continue;\n\n  const batch = String(c.batch || '').trim();\n  const ycUrl = String(c.ycUrl || '').trim();\n  const rawKey = ycUrl || `${name}:${batch}`;\n  const dedupeKey = `yc:${rawKey.toLowerCase()}`;\n  if (seen.has(dedupeKey)) continue;\n  seen.add(dedupeKey);\n\n  const tags = Array.isArray(c.tags) ? c.tags.map((t) => String(t).trim()).filter(Boolean) : [];\n  const tagsText = tags.join(', ');\n  const topCompany = c.topCompany === true;\n  const status = String(c.status || '').trim();\n  const stage = String(c.stage || '').trim();\n  const industry = String(c.industry || '').trim();\n  const subindustry = String(c.subindustry || '').trim();\n  const oneLiner = String(c.oneLiner || '').replace(/\\s+/g, ' ').trim();\n  const allLocations = String(c.allLocations || '').trim();\n  const website = String(c.website || '').trim();\n  const launchedAt = c.launchedAt === null || c.launchedAt === undefined ? '' : (typeof c.launchedAt === 'number' ? Math.trunc(c.launchedAt) : String(c.launchedAt).trim());\n\n  const crmPayload = {\n    dedupeKey,\n    name,\n    batch,\n    status,\n    stage,\n    isHiring,\n    teamSize,\n    industry,\n    subindustry,\n    oneLiner,\n    allLocations,\n    website,\n    ycUrl,\n    topCompany,\n    nonprofit,\n    launchedAt,\n    tags\n  };\n\n  startups.push({\n    json: {\n      dedupeKey,\n      name,\n      batch,\n      status,\n      stage,\n      isHiring,\n      teamSize,\n      industry,\n      subindustry,\n      oneLiner,\n      allLocations,\n      website,\n      ycUrl,\n      topCompany,\n      nonprofit,\n      launchedAt,\n      tags,\n      tagsText,\n      crmPayload,\n      summaryLine: `${name} (${batch || 'YC'}) — ${teamSize !== null ? `${teamSize} team` : 'Team N/A'} — ${oneLiner || industry}`\n    }\n  });\n}\n\nstartups.sort((a, b) => {\n  const aTop = a.json.topCompany ? 1 : 0;\n  const bTop = b.json.topCompany ? 1 : 0;\n  if (bTop !== aTop) return bTop - aTop;\n  const aSize = typeof a.json.teamSize === 'number' ? a.json.teamSize : -1;\n  const bSize = typeof b.json.teamSize === 'number' ? b.json.teamSize : -1;\n  return bSize - aSize;\n});\n\nreturn startups;"
+      },
+      "id": "wf11-code-filter",
+      "name": "Filter & Format YC Hiring Startups",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 600]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.YC_CRM_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Webhook-Secret",
+              "value": "={{ $env.YC_CRM_WEBHOOK_SECRET || '' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.crmPayload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "wf11-http-crm",
+      "name": "Send YC Startup to CRM Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 480]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "YCHiringStartups"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "dedupeKey"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "wf11-sheets-archive",
+      "name": "Upsert YC Startups to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1280, 720],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Set YC Startup Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Monday 08:00 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set YC Startup Filters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set YC Startup Filters": {
+      "main": [
+        [
+          {
+            "node": "Fetch YC Hiring Startups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch YC Hiring Startups": {
+      "main": [
+        [
+          {
+            "node": "Filter & Format YC Hiring Startups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter & Format YC Hiring Startups": {
+      "main": [
+        [
+          {
+            "node": "Send YC Startup to CRM Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert YC Startups to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "apify-n8n-templates"
+  },
+  "pinData": {}
+}
