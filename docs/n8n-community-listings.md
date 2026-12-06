@@ -88,7 +88,7 @@ Because both Actors filter ratings server-side before billing, you never pay for
 
 **File:** `workflows/04-woocommerce-wordpress-store-leads-crm.json`  
 **Python Starter:** `starters/python/woocommerce_store_leads.py`  
-**Featured Actor:** [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2)
+**Featured Actor:** [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) *(Upcoming / Pending Apify Store Publication — built, verified, deployed, and monetized; public Store listing queued for the next 24h window)*
 
 ### n8n Listing Metadata
 - **Title:** Enrich WooCommerce & WordPress Store Leads with Plugins, Theme, Contacts & Catalog Size to Slack/CRM
@@ -109,7 +109,7 @@ Enrich WordPress and WooCommerce prospect lists without headless browsers or fra
 
 **File:** `workflows/05-hacker-news-whos-hiring-radar.json`  
 **Python Starter:** `starters/python/hacker_news_hiring_radar.py`  
-**Featured Actor:** [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2)
+**Featured Actor:** [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) *(Upcoming / Pending Apify Store Publication — built, verified, deployed, and monetized; public Store listing queued for the next 24h window)*
 
 ### n8n Listing Metadata
 - **Title:** Hacker News Who's Hiring Remote Tech Radar (Keyword & Salary Filter) to Slack & Google Sheets
@@ -146,8 +146,8 @@ Turn monthly Hacker News Who's Hiring threads into a structured recruiting and a
   1. **Shopify + Klaviyo Lead Enrichment:** [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) detects 24 e-commerce apps, contact emails, and sitemap catalog counts even when `/products.json` is blocked.
   2. **5-Platform ATS Hiring & Salary Radar:** Combine [Greenhouse/Lever/Ashby](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) and [Workday/SmartRecruiters](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2) into one normalized Slack digest.
   3. **Cross-Store 1-2 Star App Review Miner:** Combine [Apple App Store Intel](https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2) and [Google Play Intel](https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2) with `reviewsOnly: true` and `maxRating: 2`.
-  4. **WooCommerce & WordPress Store Leads:** [WooCommerce Store Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) extracts themes, plugins, contact emails, social links, and sitemap product counts (`3/3` live stores in `6.6s`).
-  5. **Hacker News Who's Hiring Remote Radar:** [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) filters remote hiring posts by tech keywords and disclosed compensation.
+  4. **WooCommerce & WordPress Store Leads:** [WooCommerce Store Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) *(Upcoming / Pending Apify Store Publication)* extracts themes, plugins, contact emails, social links, and sitemap product counts (`3/3` live stores in `6.6s`).
+  5. **Hacker News Who's Hiring Remote Radar:** [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) *(Upcoming / Pending Apify Store Publication)* filters remote hiring posts by tech keywords and disclosed compensation.
 - **Try Without Spending Credits:** Clone the starter repo and run any Python script with `--dry-run` to inspect exact REST payloads before running live.
 
 ### Reddit Post (`r/n8n` / `r/SaaS`)
@@ -160,7 +160,7 @@ Sharing 5 production n8n workflow JSONs (plus zero-dependency Python CLI starter
 1. **Shopify + Klaviyo/Gorgias Lead Enrichment -> Google Sheets:** Reads domains from Sheets, checks Shopify markers, contact pages, 24 installed apps, and sitemap catalog size via [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2), and writes qualified leads back.
 2. **Daily Competitor Hiring & Salary Radar -> Slack + Sheets:** Runs [Greenhouse/Lever/Ashby](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) and [Workday/SmartRecruiters](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2) in parallel, merges & deduplicates roles, and highlights extracted salary ranges in Slack Block Kit.
 3. **Weekly 1-2 Star App Review Pain-Point Miner -> Slack:** Pulls 1-2 star reviews from [Apple App Store](https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2) and [Google Play](https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2) (`reviewsOnly: true`, `maxRating: 2`), tags common complaint themes, and includes a drop-in LLM summarization prompt.
-4. **WooCommerce & WordPress Store Leads -> Slack / CRM:** Enriches WordPress/WooCommerce domains via [WooCommerce Store Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2), filters for confirmed WooCommerce stores with emails or social links, and outputs both Slack blocks and a flat `crmPayload`.
-5. **Hacker News Who's Hiring Remote Radar -> Slack + Sheets:** Calls [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) (`mode: whoIsHiring`, `remoteOnly: true`, `maxItems: 50`), filters by tech keywords and salary mentions, and sends matches to Slack and Google Sheets.
+4. **WooCommerce & WordPress Store Leads -> Slack / CRM:** Enriches WordPress/WooCommerce domains via [WooCommerce Store Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) *(Upcoming / Pending Apify Store Publication)*, filters for confirmed WooCommerce stores with emails or social links, and outputs both Slack blocks and a flat `crmPayload`.
+5. **Hacker News Who's Hiring Remote Radar -> Slack + Sheets:** Calls [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) *(Upcoming / Pending Apify Store Publication)* (`mode: whoIsHiring`, `remoteOnly: true`, `maxItems: 50`), filters by tech keywords and salary mentions, and sends matches to Slack and Google Sheets.
 
 All workflows use standard n8n credential placeholders (no hardcoded tokens) and ship with `--dry-run` Python starters if you prefer running them from cron/CI. Happy to answer questions on the n8n Code nodes or Apify sync payloads!

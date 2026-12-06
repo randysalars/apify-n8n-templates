@@ -2,11 +2,11 @@
 
 Tracking competitor hiring or remote engineering openings across fragmented career sites usually breaks on Workday pagination and messy free-form Hacker News comments.
 
-This setup combines three browserless Apify Store Actors into two ready-to-import n8n workflows and two zero-dependency Python CLIs:
+This setup combines three browserless Apify Actors into two ready-to-import n8n workflows and two zero-dependency Python CLIs:
 
-- [Greenhouse, Lever & Ashby ATS Jobs](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~ats-jobs-intel-actor`)
-- [Workday & SmartRecruiters Enterprise ATS Jobs](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2) (`potent_armadillo_rf6~workday-smartrecruiters-ats-actor`)
-- [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~hacker-news-intel-actor`)
+- [Greenhouse, Lever & Ashby ATS Jobs](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~ats-jobs-intel-actor`, live on Apify Store)
+- [Workday & SmartRecruiters Enterprise ATS Jobs](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2) (`potent_armadillo_rf6~workday-smartrecruiters-ats-actor`, live on Apify Store)
+- [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~hacker-news-intel-actor`, *Upcoming / Pending Apify Store Publication* — built, verified, deployed, and monetized; queued for the next 24h Store publication window due to Apify's 5-Actor/24h cap)
 
 ---
 
@@ -14,7 +14,7 @@ This setup combines three browserless Apify Store Actors into two ready-to-impor
 
 | Actor | Target Scope | Runtime | Platform Compute / Usage | Extracted Fields |
 | --- | --- | --- | --- | --- |
-| Greenhouse, Lever & Ashby ATS (`VtHX5nbecyIjE82pX`) | Startup boards (`stripe` on Greenhouse, `openai` on Ashby) | `4.3s` (`4.295s`) | `$0.000408` total usage | `company`, `ats`, `jobId`, `title`, `location`, `isRemote`, `salaryMin`, `salaryMax`, `salaryCurrency`, `applyUrl` |
+| Greenhouse, Lever & Ashby ATS (`VtHX5nbecyIjE82pX`) | 3 boards (`stripe` on Greenhouse, `openai` on Ashby, `palantir` on Lever; `15` items total) | `4.295s` | `$0.000408` total usage | `company`, `ats`, `jobId`, `title`, `location`, `isRemote`, `salaryMin`, `salaryMax`, `salaryCurrency`, `applyUrl` |
 | Workday & SmartRecruiters (`dfMm7gOO8SCJdHwsa`) | `4/4` enterprise boards (`Nvidia` `wd5`, `Salesforce` `wd12`, `Bosch Group` & `Equinox` on SmartRecruiters) | `8.0s` (`7.978s`) | `$0.000502` total usage (`$0.000222` CU; PPE `1x actor-start` `$0.005` + `12x job-scraped` `$0.0015` = `$0.023`) | Normalized job titles, departments, countries, `isRemote`, `postedOn`, `salaryMin`/`salaryMax`, `applyUrl` |
 
 ---

@@ -11,10 +11,10 @@ This pipeline pulls filtered low-rating reviews directly via JSON APIs using two
 
 ## Verified Live Run Benchmarks
 
-| Actor | Run ID | Runtime | Platform Compute / Usage | Pay-Per-Event Schedule |
-| --- | --- | --- | --- | --- |
-| Apple App Store Intel | `ySF8MNNPPrwQcYh4D` | `3.8s` (`3.765s`) | `$0.000374` total usage | `$0.005` `actor-start` + `$0.0005` per `review-scraped` (`app-scraped` skipped when `reviewsOnly: true`) |
-| Google Play Intel | `CLvzThZaR1KfteqRg` | `3.5s` (`3.454s`) | `$0.000367` total usage | `$0.005` `actor-start` + `$0.0005` per `review-scraped` (`app-scraped` skipped when `reviewsOnly: true`) |
+| Actor | Run ID | Run Config & Scope | Runtime | Platform Compute / Usage | Pay-Per-Event Schedule |
+| --- | --- | --- | --- | --- | --- |
+| Apple App Store Intel | `ySF8MNNPPrwQcYh4D` | `reviewsOnly: false`, `maxRating: 5` (`2` apps + `10` reviews, `12` items total) | `3.765s` | `$0.000374` total usage | `$0.005` `actor-start` + `$0.002` per `app-scraped` + `$0.0005` per `review-scraped` (setting `reviewsOnly: true` skips `app-scraped` charges per the Actor code) |
+| Google Play Intel | `CLvzThZaR1KfteqRg` | `reviewsOnly: false`, `maxRating: 5` (`2` apps + `10` reviews, `12` items total) | `3.454s` | `$0.000367` total usage | `$0.005` `actor-start` + `$0.002` per `app-scraped` + `$0.0005` per `review-scraped` (setting `reviewsOnly: true` skips `app-scraped` charges per the Actor code) |
 
 Because both Actors filter `reviewsOnly: true`, `minRating: 1`, and `maxRating: 2` **server-side before dataset push**, 3-to-5 star reviews never trigger `review-scraped` charges.
 

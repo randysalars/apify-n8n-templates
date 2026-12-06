@@ -87,21 +87,55 @@ def normalize_hiring_rows(
         raw_text = str(row.get("text") or row.get("comment") or row.get("description") or row.get("body") or "")
         roles_raw = row.get("roles")
         role_fallback = ", ".join(str(r) for r in roles_raw) if isinstance(roles_raw, list) else ""
-        role = str(row.get("role") or row.get("title") or role_fallback or "").strip()
+        # `whoIsHiring` rows put the parent "Ask HN: Who is hiring?..." in `title`, and the job header in `headerLine`.
+        role = str(row.get("headerLine") or row.get("role") or role_fallback or row.get("title") or "").strip()
         company = str(row.get("company") or row.get("author") or "Unknown Company").strip()
-        tech_raw = row.get("techStack") if isinstance(row.get("techStack"), list) else row.get("technologies")
-        tech_list = [str(t) for t in tech_raw] if isinstance(tech_raw, list) else []
 
-        item_id = str(row.get("itemId") or row.get("id") or row.get("commentId") or f"{company}:{role}:{raw_text[:40]}")
+        tech_raw = row.get("techKeywords")
+        if not isinstance(tech_raw, list):
+            tech_raw = row.get("techStack") if isinstance(row.get("techStack"), list) else row.get("technologies")
+        tech_list = [str(t).strip() for t in tech_raw if str(t).strip()] if isinstance(tech_raw, list) else []
+        tech_lower = {t.lower() for t in tech_list}
+
+        locations_raw = row.get("locations")
+        locations_list = (
+            [str(loc).strip() for loc in locations_raw if str(loc).strip()]
+            if isinstance(locations_raw, list)
+            else []
+        )
+        apply_urls_raw = row.get("applyUrls")
+        apply_urls_list = (
+            [str(u).strip() for u in apply_urls_raw if str(u).strip()]
+            if isinstance(apply_urls_raw, list)
+            else []
+        )
+        emails_raw = row.get("contactEmails")
+        emails_list = (
+            [str(e).strip() for e in emails_raw if str(e).strip()]
+            if isinstance(emails_raw, list)
+            else []
+        )
+
+        item_id = str(
+            row.get("objectID")
+            or row.get("itemId")
+            or row.get("id")
+            or row.get("commentId")
+            or f"{company}:{role}:{raw_text[:40]}"
+        ).strip()
         dedupe_key = f"hn:{item_id}"
         if dedupe_key in seen:
             continue
         seen.add(dedupe_key)
 
         blob = f"{company} {role} {' '.join(tech_list)} {raw_text}"
-        matched_kws = _match_keywords(blob, keywords)
+        matched_kws = [
+            kw
+            for kw in keywords
+            if kw.strip() and (kw.strip().lower() in tech_lower or _match_keywords(blob, [kw]))
+        ]
 
-        salary_text = str(row.get("salary") or row.get("salaryText") or "").strip()
+        salary_text = str(row.get("salaryText") or row.get("salary") or "").strip()
         if not salary_text and row.get("salaryMin") and row.get("salaryMax"):
             salary_text = f"${row['salaryMin']}-${row['salaryMax']}"
         if not salary_text:
@@ -115,27 +149,36 @@ def normalize_hiring_rows(
         if require_salary and not has_salary:
             continue
 
-        hn_id = row.get("id")
+        hn_id = row.get("objectID") or row.get("id") or row.get("itemId")
         hn_url = str(
             row.get("hnUrl")
             or row.get("commentUrl")
             or (f"https://news.ycombinator.com/item?id={hn_id}" if hn_id else "")
         ).strip()
-        apply_url = str(row.get("applyUrl") or row.get("url") or hn_url).strip()
+        apply_url = str(
+            (apply_urls_list[0] if apply_urls_list else "")
+            or row.get("applyUrl")
+            or row.get("url")
+            or hn_url
+        ).strip()
+        is_remote = bool(row.get("isRemote") if row.get("isRemote") is not None else row.get("remote", True))
+        location = ", ".join(locations_list) if locations_list else str(row.get("location") or ("Remote" if is_remote else "")).strip()
 
         normalized.append(
             {
                 "dedupeKey": dedupe_key,
+                "objectID": item_id,
                 "company": company,
                 "role": role or "Software / Engineering Roles",
-                "isRemote": bool(row.get("isRemote") if row.get("isRemote") is not None else row.get("remote", True)),
-                "location": str(row.get("location") or "Remote").strip(),
+                "isRemote": is_remote,
+                "location": location,
                 "salaryText": salary_text,
                 "hasSalary": has_salary,
                 "matchedKeywords": ", ".join(matched_kws),
                 "applyUrl": apply_url,
+                "contactEmails": ", ".join(emails_list),
                 "hnUrl": hn_url,
-                "postedAt": str(row.get("postedAt") or row.get("createdAt") or "").strip(),
+                "postedAt": str(row.get("createdAt") or row.get("postedAt") or "").strip(),
                 "excerpt": " ".join(raw_text.split())[:220],
             }
         )
@@ -155,6 +198,7 @@ def write_output(rows: list[dict[str, Any]], output_path: Path, fmt: str) -> Non
 
     fieldnames = [
         "dedupeKey",
+        "objectID",
         "company",
         "role",
         "isRemote",
@@ -163,6 +207,7 @@ def write_output(rows: list[dict[str, Any]], output_path: Path, fmt: str) -> Non
         "hasSalary",
         "matchedKeywords",
         "applyUrl",
+        "contactEmails",
         "hnUrl",
         "postedAt",
         "excerpt",

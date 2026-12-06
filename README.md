@@ -1,6 +1,6 @@
 # Apify n8n Workflow Templates & Python Starter Kits
 
-Production-ready, import-ready **n8n workflow templates**, **zero-dependency Python starters**, and **proof-first developer tutorials** powered by 7 fast, browserless, Pay-Per-Event Apify Store Actors.
+Production-ready, import-ready **n8n workflow templates**, **zero-dependency Python starters**, and **proof-first developer tutorials** powered by 7 fast, browserless, Pay-Per-Event Apify Actors (5 live on Apify Store + 2 deployed & pending Store publication).
 
 No fragile selectors, no proxy headaches, and server-side filtering before billing.
 
@@ -11,18 +11,18 @@ No fragile selectors, no proxy headaches, and server-side filtering before billi
 | **Shopify + Klaviyo Lead Enrichment** | [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) | [`01-shopify-klaviyo-lead-enrichment-sheets.json`](workflows/01-shopify-klaviyo-lead-enrichment-sheets.json) | [`enrich_shopify_leads.py`](starters/python/enrich_shopify_leads.py) |
 | **5-Platform Competitor Hiring & Salary Radar** | [Greenhouse, Lever & Ashby ATS Jobs](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) + [Workday & SmartRecruiters Enterprise ATS Jobs](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2) | [`02-daily-competitor-ats-hiring-salary-radar-slack.json`](workflows/02-daily-competitor-ats-hiring-salary-radar-slack.json) | [`track_competitor_hiring.py`](starters/python/track_competitor_hiring.py) |
 | **iOS & Android 1-2 Star Review Pain-Point Miner** | [Apple App Store Apps, Reviews & Charts](https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2) + [Google Play Store Apps, Search & Reviews](https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2) | [`03-ios-android-competitor-1star-review-painpoint-miner.json`](workflows/03-ios-android-competitor-1star-review-painpoint-miner.json) | [`mine_app_review_painpoints.py`](starters/python/mine_app_review_painpoints.py) |
-| **WooCommerce & WordPress Store Leads -> Slack / CRM** | [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) | [`04-woocommerce-wordpress-store-leads-crm.json`](workflows/04-woocommerce-wordpress-store-leads-crm.json) | [`woocommerce_store_leads.py`](starters/python/woocommerce_store_leads.py) |
-| **Hacker News Who's Hiring Remote Tech Radar** | [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) | [`05-hacker-news-whos-hiring-radar.json`](workflows/05-hacker-news-whos-hiring-radar.json) | [`hacker_news_hiring_radar.py`](starters/python/hacker_news_hiring_radar.py) |
+| **WooCommerce & WordPress Store Leads -> Slack / CRM** | [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) *(Upcoming / Pending Apify Store Publication)* | [`04-woocommerce-wordpress-store-leads-crm.json`](workflows/04-woocommerce-wordpress-store-leads-crm.json) | [`woocommerce_store_leads.py`](starters/python/woocommerce_store_leads.py) |
+| **Hacker News Who's Hiring Remote Tech Radar** | [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) *(Upcoming / Pending Apify Store Publication)* | [`05-hacker-news-whos-hiring-radar.json`](workflows/05-hacker-news-whos-hiring-radar.json) | [`hacker_news_hiring_radar.py`](starters/python/hacker_news_hiring_radar.py) |
 
-## All 7 Apify Store Actors
+## All 7 Apify Actors (5 Live on Store + 2 Upcoming)
 
 1. **Shopify Store Intel:** [`potent_armadillo_rf6/shopify-store-intel-actor`](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~shopify-store-intel-actor`)
 2. **Greenhouse, Lever & Ashby ATS Jobs:** [`potent_armadillo_rf6/ats-jobs-intel-actor`](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~ats-jobs-intel-actor`)
 3. **Workday & SmartRecruiters Enterprise ATS Jobs:** [`potent_armadillo_rf6/workday-smartrecruiters-ats-actor`](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2) (`potent_armadillo_rf6~workday-smartrecruiters-ats-actor`)
 4. **Apple App Store Apps, Reviews & Charts:** [`potent_armadillo_rf6/app-store-intel-actor`](https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~app-store-intel-actor`)
 5. **Google Play Store Apps, Search & Reviews:** [`potent_armadillo_rf6/google-play-intel-actor`](https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~google-play-intel-actor`)
-6. **WooCommerce & WordPress Store Leads & Tech Stack Intel:** [`potent_armadillo_rf6/woocommerce-store-intel-actor`](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~woocommerce-store-intel-actor`)
-7. **Hacker News Intel:** [`potent_armadillo_rf6/hacker-news-intel-actor`](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~hacker-news-intel-actor`)
+6. **WooCommerce & WordPress Store Leads & Tech Stack Intel** *(Upcoming / Pending Apify Store Publication — deployed & monetized; queued for the next 24h Store publication window due to Apify's 5-Actor/24h cap)*: [`potent_armadillo_rf6/woocommerce-store-intel-actor`](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~woocommerce-store-intel-actor`)
+7. **Hacker News Intel** *(Upcoming / Pending Apify Store Publication — deployed & monetized; queued for the next 24h Store publication window due to Apify's 5-Actor/24h cap)*: [`potent_armadillo_rf6/hacker-news-intel-actor`](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~hacker-news-intel-actor`)
 
 ---
 

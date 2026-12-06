@@ -249,6 +249,71 @@ class TestPythonStartersDryRun(unittest.TestCase):
         self.assertTrue(data["payload"]["remoteOnly"])
         self.assertEqual(data["payload"]["maxItems"], 50)
 
+    def test_hacker_news_real_schema_python_and_js(self) -> None:
+        sample_row = {
+            "recordType": "hiring_lead",
+            "objectID": "42999999",
+            "hnUrl": "https://news.ycombinator.com/item?id=42999999",
+            "author": "founder_handle",
+            "createdAt": "2026-12-01T16:00:00.000Z",
+            "title": "Ask HN: Who is hiring? (December 2026)",
+            "headerLine": "Acme AI | Senior Python & TypeScript Engineer | REMOTE (US/EU) | $180k-$220k",
+            "company": "Acme AI",
+            "isRemote": True,
+            "locations": ["Remote", "US", "EU"],
+            "salaryText": "$180k-$220k",
+            "applyUrls": ["https://acme.ai/careers/senior-eng"],
+            "contactEmails": ["jobs@acme.ai"],
+            "techKeywords": ["Python", "TypeScript", "Postgres"],
+            "text": "Acme AI | Senior Python & TypeScript Engineer | REMOTE (US/EU) | $180k-$220k\nBuilding distributed data pipelines.",
+        }
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import hacker_news_hiring_radar as hn_mod
+        finally:
+            sys.path.pop(0)
+
+        py_rows = hn_mod.normalize_hiring_rows(
+            [sample_row],
+            keywords=["Python", "TypeScript", "Rust"],
+            require_salary=True,
+        )
+        self.assertEqual(len(py_rows), 1)
+        self.assertEqual(py_rows[0]["objectID"], "42999999")
+        self.assertEqual(py_rows[0]["dedupeKey"], "hn:42999999")
+        self.assertEqual(py_rows[0]["role"], sample_row["headerLine"])
+        self.assertNotIn("Ask HN: Who is hiring?", py_rows[0]["role"])
+        self.assertEqual(py_rows[0]["location"], "Remote, US, EU")
+        self.assertEqual(py_rows[0]["applyUrl"], "https://acme.ai/careers/senior-eng")
+        self.assertEqual(py_rows[0]["contactEmails"], "jobs@acme.ai")
+        self.assertEqual(py_rows[0]["matchedKeywords"], "Python, TypeScript")
+
+        node_bin = shutil.which("node")
+        if node_bin:
+            wf = json.loads((WORKFLOWS_DIR / "05-hacker-news-whos-hiring-radar.json").read_text(encoding="utf-8"))
+            filter_node = next(n for n in wf["nodes"] if n["id"] == "wf05-code-filter")
+            js_code = filter_node["parameters"]["jsCode"]
+            harness = (
+                "const sample = " + json.dumps([{"json": sample_row}]) + ";\n"
+                "const $ = () => ({ first: () => ({ json: { techKeywords: ['Python', 'TypeScript', 'Rust'], requireSalary: true } }) });\n"
+                "const $input = { all: () => sample };\n"
+                "const fn = new Function('$', '$input', " + json.dumps(js_code) + ");\n"
+                "console.log(JSON.stringify(fn($, $input)));\n"
+            )
+            res = subprocess.run([node_bin, "-e", harness], capture_output=True, text=True, check=False)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            js_out = json.loads(res.stdout)
+            self.assertEqual(len(js_out), 1)
+            j = js_out[0]["json"]
+            self.assertEqual(j["objectID"], "42999999")
+            self.assertEqual(j["dedupeKey"], "hn:42999999")
+            self.assertEqual(j["role"], sample_row["headerLine"])
+            self.assertEqual(j["location"], "Remote, US, EU")
+            self.assertEqual(j["applyUrl"], "https://acme.ai/careers/senior-eng")
+            self.assertEqual(j["contactEmails"], "jobs@acme.ai")
+            self.assertEqual(j["matchedKeywords"], "Python, TypeScript")
+
 
 if __name__ == "__main__":
     unittest.main()

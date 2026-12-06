@@ -2,10 +2,10 @@
 
 Most e-commerce lead scrapers break for the same two reasons: they spin up Playwright for every domain, or they depend on `/products.json` and `/wp-json/wc/store/v1/products`, which stores routinely block with HTTP 403 or 429.
 
-This guide wires n8n (or a zero-dependency Python script) to two HTTP-only Apify Store Actors that extract platform confirmation, tech stack, public emails, social handles, and XML sitemap catalog counts in seconds:
+This guide wires n8n (or a zero-dependency Python script) to two HTTP-only Apify Actors that extract platform confirmation, tech stack, public emails, social handles, and XML sitemap catalog counts in seconds:
 
-- [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~shopify-store-intel-actor`)
-- [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~woocommerce-store-intel-actor`)
+- [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~shopify-store-intel-actor`, live on Apify Store)
+- [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~woocommerce-store-intel-actor`, *Upcoming / Pending Apify Store Publication* — built, verified, deployed, and monetized; queued for the next 24h Store publication window due to Apify's 5-Actor/24h cap)
 
 ---
 
@@ -16,8 +16,8 @@ All figures below come directly from recorded Apify runs on public storefronts:
 | Actor | Test Batch | Runtime | Platform Compute / Usage | Pay-Per-Event Breakdown | Extracted Signals |
 | --- | --- | --- | --- | --- | --- |
 | Shopify Store Intel (`KWFN4cjA80eQOdPrq`) | `3/3` stores (`www.gymshark.com`, `www.allbirds.com`, `www.ridge.com`) | `9.2s` (`9.187s`) | `$0.000485` total usage (`$0.000255` CU) | `actor-start` (`$0.005`) + 3x `store-enriched` (`$0.005`) + 3x `contact-page-deep-scan` (`$0.002`) | Emails (`press@gymshark.com`, `help@allbirds.com`, `support@ridge.com`), catalog counts (`8,184`, `645`, `2,760`) |
-| WooCommerce Store Intel (`qQx1ft7sPqrASJugV`) | `3/3` stores (`trufru.com`, `lunchconcept.com`, `www.brodo.com`) | `6.6s` (`6.629s`) | `$0.000311` total usage (`$0.000184` CU) | `actor-start` (`$0.005`) + `store-enriched` (`$0.005`/store) | Themes (`hello-elementor`, `lunch`, `brodo-2021`), plugins (`Klaviyo`, `Elementor`, `WooPayments`, `Yoast SEO`), catalogs (`117`, `518`) |
-| WooCommerce Store Intel (`iskdnWDqU53VaAucu`) | `2/2` stores (`www.brodo.com`, `trufru.com`) | `4.2s` (`4.176s`) | `$0.000335` total usage (`$0.000116` CU) | `$0.019` PPE run (`1x actor-start` + `2x store-enriched` + `2x contact-page-deep-scan`) | Social profiles, plugins, theme, product count |
+| WooCommerce Store Intel (`qQx1ft7sPqrASJugV`, unmonetized baseline run) | `3/3` stores (`trufru.com`, `lunchconcept.com`, `www.brodo.com`) | `6.629s` | `$0.000311` total usage / `$0.000184` CU (`chargedEventCounts: None`) | Unmonetized baseline (`pricingModel: None`) | Themes (`hello-elementor`, `lunch`, `brodo-2021`), plugins (`Klaviyo`, `Elementor`, `WooPayments`, `Yoast SEO`), catalogs (`117`, `518`) |
+| WooCommerce Store Intel (`iskdnWDqU53VaAucu`, PPE run) | `2/2` stores (`www.brodo.com`, `trufru.com`) | `4.176s` | `$0.000335` total usage / `$0.000116` CU | `$0.019` gross PPE (`actor-start: 1`, `store-enriched: 2`, `contact-page-deep-scan: 2`) | Social profiles, plugins, theme, product count (`117`) |
 
 Both Actors filter out non-matching platforms server-side (`onlyShopify: true` / `onlyWooCommerce: true`) before billing `store-enriched`.
 
