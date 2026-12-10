@@ -212,6 +212,7 @@ python3 scripts/apply_affiliate.py --remove
 
 - **n8n Templates & Launch Drafts:** Ready-to-paste titles, SEO descriptions, setup checklists, and Dev.to / Reddit posts for submitting all 13 workflows (covering all 15 Apify Actors) to `n8n.io/workflows` live in [`docs/n8n-community-listings.md`](docs/n8n-community-listings.md).
 - **MCP Directories, RapidAPI Hub & Developer Channels:** Ready-to-submit packets for `smithery.ai`, `mcp.so`, `glama.ai`, `awesome-mcp-servers`, RapidAPI Hub, Show HN, `r/n8n`, and `r/webscraping` live in [`docs/directory-submissions.md`](docs/directory-submissions.md).
+- **Reliability Audit & Monetization Guide:** Deterministic triggers, retry/idempotency, PPE cost caps, hosted Signal Feeds conversion, and `scripts/audit_workflow_reliability.py` usage live in [`docs/reliability-and-monetization-guide.md`](docs/reliability-and-monetization-guide.md).
 
 ---
 
