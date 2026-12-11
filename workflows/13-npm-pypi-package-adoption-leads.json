@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## npm & PyPI Package Adoption & Maintainer Leads\n\n**Powered by Apify Actor:** npm & PyPI Package Adoption & Maintainer Intel (`potent_armadillo_rf6/package-registry-intel-actor` — *Pending Store Listing*; [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch npm & PyPI Package Intel** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Registry Filters:** Edit **Set Package Registry Filters** (`npmQueries`, `npmPackages`, `pypiPackages`, `minWeeklyDownloads`).\n3. **Slack & CRM Webhook:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and set `PACKAGES_CRM_WEBHOOK_URL` (plus optional `PACKAGES_CRM_WEBHOOK_SECRET`) in your n8n environment.",
+        "content": "## npm & PyPI Package Adoption & Maintainer Leads\n\n**Powered by Apify Actor:** [npm & PyPI Package Adoption & Maintainer Intel](https://apify.com/potent_armadillo_rf6/package-registry-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch npm & PyPI Package Intel** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Registry Filters:** Edit **Set Package Registry Filters** (`npmQueries`, `npmPackages`, `pypiPackages`, `minWeeklyDownloads`).\n3. **Slack & CRM Webhook:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and set `PACKAGES_CRM_WEBHOOK_URL` (plus optional `PACKAGES_CRM_WEBHOOK_SECRET`) in your n8n environment.",
         "height": 340,
         "width": 520,
         "color": 4

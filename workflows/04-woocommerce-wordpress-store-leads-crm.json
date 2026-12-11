@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## WooCommerce & WordPress Store Leads to Slack / CRM\n\n**Powered by Apify Actor:** WooCommerce & WordPress Store Leads & Tech Stack Intel (`potent_armadillo_rf6/woocommerce-store-intel-actor` — *Pending Store Listing*; [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to the HTTP Request node (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Target Domains:** Edit **Set Target Store Domains** with your prospect domain list (up to 500 per run).\n3. **Slack / CRM Destination:** Connect your Slack credential (`REPLACE_WITH_SLACK_CHANNEL_ID`) or swap the final node for a HubSpot, Pipedrive, or Clay webhook pointing at `$json.crmPayload`.",
+        "content": "## WooCommerce & WordPress Store Leads to Slack / CRM\n\n**Powered by Apify Actor:** [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to the HTTP Request node (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Target Domains:** Edit **Set Target Store Domains** with your prospect domain list (up to 500 per run).\n3. **Slack / CRM Destination:** Connect your Slack credential (`REPLACE_WITH_SLACK_CHANNEL_ID`) or swap the final node for a HubSpot, Pipedrive, or Clay webhook pointing at `$json.crmPayload`.",
         "height": 340,
         "width": 500,
         "color": 4

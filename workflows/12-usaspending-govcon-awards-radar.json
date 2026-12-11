@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## US Federal GovCon Awards Radar to Slack & CRM\n\n**Powered by Apify Actor:** US Federal Contracts & GovCon Awards Intel (`potent_armadillo_rf6/usaspending-contracts-intel-actor` — *Pending Store Listing*; [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev))\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch USASpending GovCon Awards** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **GovCon Filters:** Edit **Set GovCon Award Filters** (`keywords`, `naicsCodes`, `agencies`, `lookbackDays`, `minAwardAmountUsd`).\n3. **Slack & CRM Webhook:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and set `GOVCON_CRM_WEBHOOK_URL` (plus optional `GOVCON_CRM_WEBHOOK_SECRET`) in your n8n environment.",
+        "content": "## US Federal GovCon Awards Radar to Slack & CRM\n\n**Powered by Apify Actor:** [US Federal Contracts & GovCon Awards Intel](https://apify.com/potent_armadillo_rf6/usaspending-contracts-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch USASpending GovCon Awards** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **GovCon Filters:** Edit **Set GovCon Award Filters** (`keywords`, `naicsCodes`, `agencies`, `lookbackDays`, `minAwardAmountUsd`).\n3. **Slack & CRM Webhook:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and set `GOVCON_CRM_WEBHOOK_URL` (plus optional `GOVCON_CRM_WEBHOOK_SECRET`) in your n8n environment.",
         "height": 340,
         "width": 520,
         "color": 4
