@@ -4,24 +4,24 @@ Ready-to-paste, proof-first submission packets for MCP directories, RapidAPI Hub
 
 ## Canonical Inventory & Links (Verify Before Posting)
 
-- **Apify Store Status:** **5 live Apify Actors + 10 queued for Store Listing** (deployed and Pay-Per-Event monetized, waiting on Apify's Store publication window). Do not link the 10 queued Actors as public Apify Store listings until publication completes.
-- **5 Live Apify Store Actors (`?fpr=wn3iw2`):**
+- **Apify Store Status:** **10 live Apify Actors + 5 queued for Store Listing** (deployed and Pay-Per-Event monetized, waiting on Apify's Store publication window). Do not link the 5 queued Actors as public Apify Store listings until publication completes.
+- **10 Live Apify Store Actors (`?fpr=wn3iw2`):**
   1. [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~shopify-store-intel-actor`)
   2. [Greenhouse, Lever & Ashby ATS Jobs](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~ats-jobs-intel-actor`)
   3. [Workday & SmartRecruiters Enterprise ATS Jobs](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2) (`potent_armadillo_rf6~workday-smartrecruiters-ats-actor`)
   4. [Apple App Store Apps, Reviews & Charts](https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~app-store-intel-actor`)
   5. [Google Play Store Apps, Search & Reviews](https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~google-play-intel-actor`)
-- **10 Deployed Actors Queued for Store Listing (Slug Reference Only):**
-  6. `potent_armadillo_rf6/woocommerce-store-intel-actor`
-  7. `potent_armadillo_rf6/bluesky-social-intel-actor`
-  8. `potent_armadillo_rf6/hacker-news-intel-actor`
-  9. `potent_armadillo_rf6/apple-podcasts-intel-actor`
-  10. `potent_armadillo_rf6/steam-games-intel-actor`
-  11. `potent_armadillo_rf6/sec-form-d-intel-actor`
-  12. `potent_armadillo_rf6/github-repo-intel-actor`
-  13. `potent_armadillo_rf6/yc-companies-intel-actor`
-  14. `potent_armadillo_rf6/usaspending-contracts-intel-actor`
-  15. `potent_armadillo_rf6/package-registry-intel-actor`
+  6. [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~hacker-news-intel-actor`)
+  7. [SEC Form D Startup Funding & Private Raises Intel](https://apify.com/potent_armadillo_rf6/sec-form-d-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~sec-form-d-intel-actor`)
+  8. [GitHub Trending, Repos & Maintainer Leads Intel](https://apify.com/potent_armadillo_rf6/github-repo-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~github-repo-intel-actor`)
+  9. [US Federal Contracts & GovCon Awards Intel](https://apify.com/potent_armadillo_rf6/usaspending-contracts-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~usaspending-contracts-intel-actor`)
+  10. [npm & PyPI Package Adoption & Maintainer Intel](https://apify.com/potent_armadillo_rf6/package-registry-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~package-registry-intel-actor`)
+- **5 Deployed Actors Queued for Store Listing (Slug Reference Only):**
+  11. `potent_armadillo_rf6/woocommerce-store-intel-actor`
+  12. `potent_armadillo_rf6/bluesky-social-intel-actor`
+  13. `potent_armadillo_rf6/apple-podcasts-intel-actor`
+  14. `potent_armadillo_rf6/steam-games-intel-actor`
+  15. `potent_armadillo_rf6/yc-companies-intel-actor`
 - **Public Hub & Repos:**
   - Remote Streamable HTTP MCP: `https://signal-feeds-hub.randy-232.workers.dev/mcp`
   - Local Stdio MCP Server Repo: `https://github.com/randysalars/signal-feeds-mcp`
@@ -59,7 +59,7 @@ Signal Feeds MCP provides both a zero-dependency local stdio MCP server and a pu
 7. funding & devtools (Actors #11 & #12): SEC EDGAR Form D startup funding & private raises (sec-form-d-intel-actor) and GitHub rising repositories ranked by starsPerDay with maintainer leads (github-repo-intel-actor).
 8. startups, govcon & packages (Actors #13–#15): Y Combinator startups & hiring directory (yc-companies-intel-actor), US Federal GovCon contract awards via USASpending.gov (usaspending-contracts-intel-actor), and npm/PyPI package adoption & maintainer leads (package-registry-intel-actor).
 
-Inventory status: 5 Apify Actors are live on Apify Store and 10 deployed, PPE-monetized Actors are queued for Store Listing. Public sample endpoints and Remote HTTP MCP reads on Signal Feeds Hub (https://signal-feeds-hub.randy-232.workers.dev) require no API key; live Actor execution uses your Apify token.
+Inventory status: 10 Apify Actors are live on Apify Store and 5 deployed, PPE-monetized Actors are queued for Store Listing. Public sample endpoints and Remote HTTP MCP reads on Signal Feeds Hub (https://signal-feeds-hub.randy-232.workers.dev) require no API key; live Actor execution uses your Apify token.
 ```
 
 ### 1B. MCP.so (`mcp.so`)
@@ -67,7 +67,7 @@ Inventory status: 5 Apify Actors are live on Apify Store and 10 deployed, PPE-mo
 - **Title:** `Signal Feeds MCP`
 - **GitHub URL:** `https://github.com/randysalars/signal-feeds-mcp`
 - **Remote HTTP MCP Endpoint:** `https://signal-feeds-hub.randy-232.workers.dev/mcp`
-- **Short Summary:** Zero-dependency local & Remote Streamable HTTP MCP server connecting Claude.ai, Claude Desktop, Cursor, Windsurf, Gemini CLI, and n8n to 15 browserless Apify B2B intelligence Actors (5 live on Apify Store + 10 queued for Store Listing) and Signal Feeds Hub JSON/CSV drops.
+- **Short Summary:** Zero-dependency local & Remote Streamable HTTP MCP server connecting Claude.ai, Claude Desktop, Cursor, Windsurf, Gemini CLI, and n8n to 15 browserless Apify B2B intelligence Actors (10 live on Apify Store + 5 queued for Store Listing) and Signal Feeds Hub JSON/CSV drops.
 - **Related Links:**
   - Remote Streamable HTTP MCP: `https://signal-feeds-hub.randy-232.workers.dev/mcp`
   - Portal & Sample Explorer: `https://signal-feeds-hub.randy-232.workers.dev`
@@ -82,7 +82,7 @@ Connect AI assistants (Claude.ai, Claude Desktop, Cursor, Windsurf, Gemini CLI) 
 Capabilities:
 - Read public Signal Feeds Hub catalog, drop freshness timestamps, and live JSON/CSV samples across 11 suites (ecommerce, hiring, mobile, social, podcasts, gaming, funding, devtools, startups, govcon, packages).
 - Trigger Apify Pay-Per-Event Actors via REST with server-side filtering before billing (e.g., onlyShopify, onlyWooCommerce, reviewsOnly + maxRating: 2, excludePooledFunds, onlyHiring).
-- Covers 5 live Apify Store Actors (Shopify Store Intel, Greenhouse/Lever/Ashby ATS, Workday/SmartRecruiters ATS, Apple App Store Intel, Google Play Intel) plus 10 deployed PPE Actors queued for Store Listing (WooCommerce, Bluesky, Hacker News, Apple Podcasts, Steam, SEC Form D Funding Intel #11, GitHub Rising Repos #12, YC Companies Intel #13, USASpending GovCon Intel #14, and Package Registry Intel #15).
+- Covers 10 live Apify Store Actors (Shopify Store Intel, Greenhouse/Lever/Ashby ATS, Workday/SmartRecruiters ATS, Apple App Store Intel, Google Play Intel, Hacker News Intel, SEC Form D Funding Intel #11, GitHub Rising Repos #12, USASpending GovCon Intel #14, and Package Registry Intel #15) plus 5 deployed PPE Actors queued for Store Listing (WooCommerce, Bluesky, Apple Podcasts, Steam, and YC Companies Intel #13).
 ```
 
 ### 1C. Glama (`glama.ai/mcp/servers`)
@@ -93,7 +93,7 @@ Capabilities:
 - **Description:**
 
 ```text
-Zero-dependency local stdio and Remote Streamable HTTP Model Context Protocol server (https://signal-feeds-hub.randy-232.workers.dev/mcp) for 15 browserless Apify Pay-Per-Event B2B intelligence Actors (5 live on Apify Store + 10 queued for Store Listing) and the Signal Feeds Hub OpenAPI 3.1 gateway. Exposes normalized schemas across e-commerce store enrichment, 5-platform ATS + HN hiring, iOS/Android app reviews, Bluesky profiles, Apple Podcasts RSS emails, Steam live player counts, SEC Form D startup funding filings (#11), GitHub rising repos & maintainer leads (#12), Y Combinator hiring startups (#13), US Federal GovCon awards (#14), and npm/PyPI package adoption (#15).
+Zero-dependency local stdio and Remote Streamable HTTP Model Context Protocol server (https://signal-feeds-hub.randy-232.workers.dev/mcp) for 15 browserless Apify Pay-Per-Event B2B intelligence Actors (10 live on Apify Store + 5 queued for Store Listing) and the Signal Feeds Hub OpenAPI 3.1 gateway. Exposes normalized schemas across e-commerce store enrichment, 5-platform ATS + HN hiring, iOS/Android app reviews, Bluesky profiles, Apple Podcasts RSS emails, Steam live player counts, SEC Form D startup funding filings (#11), GitHub rising repos & maintainer leads (#12), Y Combinator hiring startups (#13), US Federal GovCon awards (#14), and npm/PyPI package adoption (#15).
 ```
 
 - **Environment / Auth Notes:**
@@ -108,7 +108,7 @@ Zero-dependency local stdio and Remote Streamable HTTP Model Context Protocol se
 - **Markdown Bullet (Paste into README):**
 
 ```markdown
-- [randysalars/signal-feeds-mcp](https://github.com/randysalars/signal-feeds-mcp) - Zero-dependency local stdio & [Remote Streamable HTTP MCP](https://signal-feeds-hub.randy-232.workers.dev/mcp) server for 15 browserless Apify B2B intelligence Actors (5 live on Apify Store, 10 queued for Store Listing) and [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev) JSON/CSV drops across e-commerce, ATS hiring, app reviews, Bluesky/HN, Apple Podcasts, Steam, SEC Form D funding (#11), GitHub rising repos (#12), YC startups (#13), USASpending GovCon (#14), and npm/PyPI packages (#15).
+- [randysalars/signal-feeds-mcp](https://github.com/randysalars/signal-feeds-mcp) - Zero-dependency local stdio & [Remote Streamable HTTP MCP](https://signal-feeds-hub.randy-232.workers.dev/mcp) server for 15 browserless Apify B2B intelligence Actors (10 live on Apify Store, 5 queued for Store Listing) and [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev) JSON/CSV drops across e-commerce, ATS hiring, app reviews, Bluesky/HN, Apple Podcasts, Steam, SEC Form D funding (#11), GitHub rising repos (#12), YC startups (#13), USASpending GovCon (#14), and npm/PyPI packages (#15).
 ```
 
 - **PR Body:**
@@ -116,7 +116,7 @@ Zero-dependency local stdio and Remote Streamable HTTP Model Context Protocol se
 ```markdown
 Adds [randysalars/signal-feeds-mcp](https://github.com/randysalars/signal-feeds-mcp) and its hosted Remote Streamable HTTP MCP endpoint (`https://signal-feeds-hub.randy-232.workers.dev/mcp`):
 - Zero external runtime dependencies; compatible with Claude.ai, Claude Desktop, Cursor, Windsurf, Gemini CLI, n8n, and Zapier.
-- Wraps Signal Feeds Hub public discovery/sample endpoints (`/mcp`, `/api/v1/catalog`, `/api/v1/drops`, `/api/v1/samples/{suite}`, `/llms.txt`, `/openapi.json`) and 15 browserless Apify Pay-Per-Event Actors (5 live on Apify Store + 10 deployed and queued for Store Listing, including SEC Form D #11, GitHub Repo Intel #12, YC Companies #13, USASpending GovCon #14, and Package Registry Intel #15).
+- Wraps Signal Feeds Hub public discovery/sample endpoints (`/mcp`, `/api/v1/catalog`, `/api/v1/drops`, `/api/v1/samples/{suite}`, `/llms.txt`, `/openapi.json`) and 15 browserless Apify Pay-Per-Event Actors (10 live on Apify Store including Hacker News, SEC Form D #11, GitHub Repo Intel #12, USASpending GovCon #14, and Package Registry Intel #15, plus 5 deployed and queued for Store Listing including YC Companies #13).
 - Companion 13 n8n workflows and 13 zero-dependency Python starters live at [randysalars/apify-n8n-templates](https://github.com/randysalars/apify-n8n-templates).
 ```
 
@@ -137,7 +137,7 @@ Browserless B2B intelligence API across 11 suites: Shopify/WooCommerce, 5-ATS + 
 - **Long Description (Paste into RapidAPI Overview / Docs):**
 
 ```markdown
-Signal Feeds Hub is a Cloudflare Workers OpenAPI 3.1 + Remote Streamable HTTP MCP gateway providing normalized JSON and RFC 4180 CSV datasets across 11 B2B intelligence suites, alongside a 15-Actor browserless Apify Pay-Per-Event portfolio (5 live on Apify Store + 10 deployed and queued for Store Listing, including #11 SEC Form D, #12 GitHub Repo Intel, #13 YC Companies, #14 USASpending GovCon, and #15 Package Registry Intel).
+Signal Feeds Hub is a Cloudflare Workers OpenAPI 3.1 + Remote Streamable HTTP MCP gateway providing normalized JSON and RFC 4180 CSV datasets across 11 B2B intelligence suites, alongside a 15-Actor browserless Apify Pay-Per-Event portfolio (10 live on Apify Store + 5 deployed and queued for Store Listing, covering #11 SEC Form D, #12 GitHub Repo Intel, #13 YC Companies, #14 USASpending GovCon, and #15 Package Registry Intel).
 
 ### Normalized Data Suites (11)
 - `ecommerce`: Shopify and WooCommerce store detection, 24+ installed marketing/support apps, public contact emails, social links, and XML sitemap catalog counts.
@@ -161,25 +161,25 @@ Signal Feeds Hub is a Cloudflare Workers OpenAPI 3.1 + Remote Streamable HTTP MC
 - `GET /api/v1/downloads/{suite}?format=json|csv`: Full weekly dataset download (authenticated).
 - `POST /api/v1/feeds/{suite}`: Live Actor trigger or `?preview=1` dry-run payload inspection (authenticated via `X-RapidAPI-Proxy-Secret` or `X-API-Key`).
 
-### Self-Serve Apify Store Actors (5 Live + 10 Queued)
+### Self-Serve Apify Store Actors (10 Live + 5 Queued)
 Live on Apify Store:
 - Shopify Store Intel: https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2
 - Greenhouse, Lever & Ashby ATS Jobs: https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2
 - Workday & SmartRecruiters Enterprise ATS: https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2
 - Apple App Store Apps, Reviews & Charts: https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2
 - Google Play Store Apps, Search & Reviews: https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2
+- Hacker News Intel: https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2
+- SEC Form D Startup Funding & Private Raises Intel: https://apify.com/potent_armadillo_rf6/sec-form-d-intel-actor?fpr=wn3iw2
+- GitHub Trending, Repos & Maintainer Leads Intel: https://apify.com/potent_armadillo_rf6/github-repo-intel-actor?fpr=wn3iw2
+- US Federal Contracts & GovCon Awards Intel: https://apify.com/potent_armadillo_rf6/usaspending-contracts-intel-actor?fpr=wn3iw2
+- npm & PyPI Package Adoption & Maintainer Intel: https://apify.com/potent_armadillo_rf6/package-registry-intel-actor?fpr=wn3iw2
 
 Deployed & PPE-monetized (Queued for Store Listing):
 - `potent_armadillo_rf6/woocommerce-store-intel-actor`
 - `potent_armadillo_rf6/bluesky-social-intel-actor`
-- `potent_armadillo_rf6/hacker-news-intel-actor`
 - `potent_armadillo_rf6/apple-podcasts-intel-actor`
 - `potent_armadillo_rf6/steam-games-intel-actor`
-- `potent_armadillo_rf6/sec-form-d-intel-actor` (#11 SEC Form D Startup Funding & Private Raises Intel)
-- `potent_armadillo_rf6/github-repo-intel-actor` (#12 GitHub Trending, Repos & Maintainer Leads Intel)
 - `potent_armadillo_rf6/yc-companies-intel-actor` (#13 Y Combinator Startups & Hiring Directory Intel)
-- `potent_armadillo_rf6/usaspending-contracts-intel-actor` (#14 US Federal Contracts & GovCon Awards Intel)
-- `potent_armadillo_rf6/package-registry-intel-actor` (#15 npm & PyPI Package Adoption & Maintainer Intel)
 
 Machine-readable docs & Remote MCP: https://signal-feeds-hub.randy-232.workers.dev/llms.txt, https://signal-feeds-hub.randy-232.workers.dev/openapi.json, and https://signal-feeds-hub.randy-232.workers.dev/mcp.
 ```
@@ -217,7 +217,7 @@ What is live today:
 - 13 import-ready n8n workflow JSONs + 13 zero-dependency Python CLI starters (`--dry-run` prints exact REST payloads before spending credits): https://github.com/randysalars/apify-n8n-templates
 - Signal Feeds Hub (Cloudflare Workers OpenAPI 3.1 gateway + Remote Streamable HTTP MCP at `/mcp` + live JSON/CSV samples + `/llms.txt`): https://signal-feeds-hub.randy-232.workers.dev
 - Zero-dependency local MCP server for Claude Desktop, Cursor, Windsurf, and Gemini CLI: https://github.com/randysalars/signal-feeds-mcp
-- Apify inventory: 5 Actors are live on Apify Store today, and 10 additional deployed PPE Actors are queued for Store Listing (including #11 `sec-form-d-intel-actor`, #12 `github-repo-intel-actor`, #13 `yc-companies-intel-actor`, #14 `usaspending-contracts-intel-actor`, and #15 `package-registry-intel-actor`, waiting on Apify's Store publication cap).
+- Apify inventory: 10 Actors are live on Apify Store today (including `hacker-news-intel-actor`, #11 `sec-form-d-intel-actor`, #12 `github-repo-intel-actor`, #14 `usaspending-contracts-intel-actor`, and #15 `package-registry-intel-actor`), and 5 additional deployed PPE Actors are queued for Store Listing (including #13 `yc-companies-intel-actor`, waiting on Apify's Store publication cap).
 
 Measured single-batch runs from Apify logs (platform compute, excluding PPE event fees):
 - Shopify Store Intel (`KWFN4cjA80eQOdPrq`, 3 stores): 9.2s, $0.000485 compute
@@ -245,24 +245,24 @@ Sharing a clean open-source template repo for n8n builders who are tired of main
 
 Every workflow uses standard n8n `httpHeaderAuth` credentials or `$env.*` webhook placeholders (no hardcoded tokens), includes canvas Sticky Notes explaining node wiring, and pairs 1:1 with a zero-dependency Python CLI starter that supports `--dry-run` and matches the n8n Code node normalization output (verified in unit tests against both Python and Node.js).
 
-### Current Apify Actor Status (5 Live on Store + 10 Queued for Store Listing)
+### Current Apify Actor Status (10 Live on Store + 5 Queued for Store Listing)
 
 **Live on Apify Store now:**
 1. **Shopify + Klaviyo Lead Enrichment -> Google Sheets:** [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2)
 2. **5-Platform Competitor Hiring & Salary Radar -> Slack + Sheets:** [Greenhouse, Lever & Ashby ATS Jobs](https://apify.com/potent_armadillo_rf6/ats-jobs-intel-actor?fpr=wn3iw2) + [Workday & SmartRecruiters Enterprise ATS](https://apify.com/potent_armadillo_rf6/workday-smartrecruiters-ats-actor?fpr=wn3iw2)
 3. **iOS & Android 1-2 Star Review Pain-Point Miner -> Slack:** [Apple App Store Intel](https://apify.com/potent_armadillo_rf6/app-store-intel-actor?fpr=wn3iw2) + [Google Play Intel](https://apify.com/potent_armadillo_rf6/google-play-intel-actor?fpr=wn3iw2)
+4. **Hacker News Who's Hiring Remote Radar -> Slack + Sheets:** [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2)
+5. **SEC Form D Funded Startups -> CRM / Webhook + Sheets:** [SEC Form D Startup Funding & Private Raises Intel](https://apify.com/potent_armadillo_rf6/sec-form-d-intel-actor?fpr=wn3iw2) (#11)
+6. **GitHub Rising Repos (`starsPerDay`) & Maintainer Leads -> Slack + CRM:** [GitHub Trending, Repos & Maintainer Leads Intel](https://apify.com/potent_armadillo_rf6/github-repo-intel-actor?fpr=wn3iw2) (#12)
+7. **US Federal GovCon Awards Radar -> Slack + CRM:** [US Federal Contracts & GovCon Awards Intel](https://apify.com/potent_armadillo_rf6/usaspending-contracts-intel-actor?fpr=wn3iw2) (#14)
+8. **npm & PyPI Package Adoption & Maintainer Leads -> Slack + CRM:** [npm & PyPI Package Adoption & Maintainer Intel](https://apify.com/potent_armadillo_rf6/package-registry-intel-actor?fpr=wn3iw2) (#15)
 
 **Deployed & PPE-monetized; queued for Apify Store Listing:**
-4. **WooCommerce & WordPress Store Leads -> Slack / CRM:** `potent_armadillo_rf6/woocommerce-store-intel-actor`
-5. **Hacker News Who's Hiring Remote Radar -> Slack + Sheets:** `potent_armadillo_rf6/hacker-news-intel-actor`
-6. **Bluesky Brand & Bio Email Monitor -> Slack:** `potent_armadillo_rf6/bluesky-social-intel-actor`
-7. **Apple Podcasts Outreach Emails -> Sheets CRM + Slack:** `potent_armadillo_rf6/apple-podcasts-intel-actor`
-8. **Steam Deals (30%+ Off) & Live Player Count (1,000+) -> Slack / Discord:** `potent_armadillo_rf6/steam-games-intel-actor`
-9. **SEC Form D Funded Startups -> CRM / Webhook + Sheets:** `potent_armadillo_rf6/sec-form-d-intel-actor` (#11)
-10. **GitHub Rising Repos (`starsPerDay`) & Maintainer Leads -> Slack + CRM:** `potent_armadillo_rf6/github-repo-intel-actor` (#12)
-11. **Y Combinator Hiring Startups -> CRM Webhook + Sheets:** `potent_armadillo_rf6/yc-companies-intel-actor` (#13)
-12. **US Federal GovCon Awards Radar -> Slack + CRM:** `potent_armadillo_rf6/usaspending-contracts-intel-actor` (#14)
-13. **npm & PyPI Package Adoption & Maintainer Leads -> Slack + CRM:** `potent_armadillo_rf6/package-registry-intel-actor` (#15)
+9. **WooCommerce & WordPress Store Leads -> Slack / CRM:** `potent_armadillo_rf6/woocommerce-store-intel-actor`
+10. **Bluesky Brand & Bio Email Monitor -> Slack:** `potent_armadillo_rf6/bluesky-social-intel-actor`
+11. **Apple Podcasts Outreach Emails -> Sheets CRM + Slack:** `potent_armadillo_rf6/apple-podcasts-intel-actor`
+12. **Steam Deals (30%+ Off) & Live Player Count (1,000+) -> Slack / Discord:** `potent_armadillo_rf6/steam-games-intel-actor`
+13. **Y Combinator Hiring Startups -> CRM Webhook + Sheets:** `potent_armadillo_rf6/yc-companies-intel-actor` (#13)
 
 Let me know if you want to see any additional CRM/webhook target nodes added to the workflows.
 ```
@@ -276,7 +276,7 @@ Let me know if you want to see any additional CRM/webhook target nodes added to 
 ```markdown
 Over the last few builds, I moved 15 data pipelines off headless browsers onto plain HTTP + JSON/XML/sitemap parsers deployed as Pay-Per-Event Apify Actors, fronted by a Cloudflare Workers OpenAPI 3.1 + Remote Streamable HTTP MCP gateway (`https://signal-feeds-hub.randy-232.workers.dev/mcp`) and a zero-dependency local MCP server.
 
-Current status for transparency: **5 Apify Actors are live on Apify Store** and **10 deployed PPE Actors are queued for Store Listing** (including #11 `sec-form-d-intel-actor`, #12 `github-repo-intel-actor`, #13 `yc-companies-intel-actor`, #14 `usaspending-contracts-intel-actor`, and #15 `package-registry-intel-actor`). All benchmarks below come directly from recorded Apify run IDs on public targets.
+Current status for transparency: **10 Apify Actors are live on Apify Store** (including `hacker-news-intel-actor`, #11 `sec-form-d-intel-actor`, #12 `github-repo-intel-actor`, #14 `usaspending-contracts-intel-actor`, and #15 `package-registry-intel-actor`) and **5 deployed PPE Actors are queued for Store Listing** (including #13 `yc-companies-intel-actor`). All benchmarks below come directly from recorded Apify run IDs on public targets.
 
 ### Architectural Notes (Why No Headless Browser)
 1. **E-commerce (`Shopify` / `WooCommerce`):** `/products.json` and `/wp-json/wc/store/v1/products` routinely return HTTP 403/429. Instead of rendering JS, the Actors parse homepage HTML, JSON-LD `Organization` schemas, 1-hop contact URLs (`/contact`, `/contact-us`, `/pages/contact`, `/about`), and `/sitemap.xml` / `/sitemap_index.xml` / `/wp-sitemap.xml` child product sitemaps.

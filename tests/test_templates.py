@@ -40,19 +40,19 @@ LIVE_STORE_SLUGS = {
     "workday-smartrecruiters-ats-actor",
     "app-store-intel-actor",
     "google-play-intel-actor",
+    "hacker-news-intel-actor",
+    "sec-form-d-intel-actor",
+    "github-repo-intel-actor",
+    "usaspending-contracts-intel-actor",
+    "package-registry-intel-actor",
 }
 
 PENDING_STORE_SLUGS = {
     "woocommerce-store-intel-actor",
-    "hacker-news-intel-actor",
     "bluesky-social-intel-actor",
     "apple-podcasts-intel-actor",
     "steam-games-intel-actor",
-    "sec-form-d-intel-actor",
-    "github-repo-intel-actor",
     "yc-companies-intel-actor",
-    "usaspending-contracts-intel-actor",
-    "package-registry-intel-actor",
 }
 
 EXPECTED_STARTERS = {
@@ -257,7 +257,8 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
         self.assertEqual(found_store_urls, expected_live_urls)
 
     def test_no_pending_actor_store_urls(self) -> None:
-        self.assertEqual(len(PENDING_STORE_SLUGS), 10)
+        self.assertEqual(len(LIVE_STORE_SLUGS), 10)
+        self.assertEqual(len(PENDING_STORE_SLUGS), 5)
         target_files = [
             REPO_ROOT / "README.md",
             *sorted(WORKFLOWS_DIR.glob("*.json")),
