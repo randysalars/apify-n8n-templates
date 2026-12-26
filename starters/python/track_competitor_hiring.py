@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Zero-dependency competitor ATS hiring & salary radar starter.
 
-Calls both Apify ATS Actors:
-- `potent_armadillo_rf6~ats-jobs-intel-actor` (Greenhouse, Lever, Ashby)
-- `potent_armadillo_rf6~workday-smartrecruiters-ats-actor` (Workday, SmartRecruiters)
+Calls the Apify Career Site Jobs Scraper Actor (`potent_armadillo_rf6~career-site-jobs-scraper`),
+which reads Greenhouse, Lever, Ashby, Workday and SmartRecruiters job boards in one run,
 via `run-sync-get-dataset-items` and exports normalized roles to CSV or JSON.
 """
 
@@ -20,8 +19,7 @@ from pathlib import Path
 from typing import Any
 
 
-STARTUP_ATS_ACTOR_ID = "potent_armadillo_rf6~ats-jobs-intel-actor"
-ENTERPRISE_ATS_ACTOR_ID = "potent_armadillo_rf6~workday-smartrecruiters-ats-actor"
+ACTOR_API_ID = "potent_armadillo_rf6~career-site-jobs-scraper"
 
 DEFAULT_COMPANIES = ["stripe", "openai", "linear"]
 DEFAULT_WORKDAY_URLS = [
@@ -113,7 +111,7 @@ def normalize_job_rows(raw_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "salaryMax": sal_max if sal_max is not None else "",
                 "salaryCurrency": str(sal_cur),
                 "salaryRange": salary_range,
-                "postedAt": str(job.get("publishedAt") or job.get("postedOn") or ""),
+                "postedAt": str(job.get("publishedAt") or ""),
                 "applyUrl": str(job.get("applyUrl") or job.get("jobUrl") or ""),
             }
         )
@@ -159,7 +157,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--companies",
         nargs="*",
         default=None,
-        help="Greenhouse/Lever/Ashby company slugs or board URLs.",
+        help="Company names as they appear in the job board address, or Greenhouse/Lever/Ashby board URLs.",
     )
     parser.add_argument(
         "--workday-urls",
@@ -171,7 +169,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--smartrecruiters",
         nargs="*",
         default=None,
-        help="SmartRecruiters company slugs or board URLs.",
+        help="SmartRecruiters company names (sent as smartrecruiters:NAME) or board URLs.",
     )
     parser.add_argument(
         "--keywords",
@@ -183,9 +181,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--no-details",
         action="store_true",
-        help="Disable detail fetching on Workday/SmartRecruiters (faster, skips salary extraction).",
+        help="Do not open each Workday/SmartRecruiters job page (faster, but no pay on those boards).",
     )
     parser.add_argument("--max-jobs", type=int, default=15, help="Max jobs per company (default: 15).")
+    parser.add_argument("--max-items", type=int, default=200, help="Max jobs for the whole run (default: 200).")
     parser.add_argument("--timeout", type=int, default=180, help="Sync run timeout in seconds.")
     parser.add_argument("--format", choices=("csv", "json"), default="csv", help="Output format.")
     parser.add_argument(
@@ -196,7 +195,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Print exact Apify endpoints and JSON payloads without spending credits.",
+        help="Print the exact Apify endpoint and JSON payload without spending credits.",
     )
     return parser.parse_args(argv)
 
@@ -212,40 +211,33 @@ def main(argv: list[str] | None = None) -> int:
     workday_urls = DEFAULT_WORKDAY_URLS if use_defaults else (args.workday_urls or [])
     smartrecruiters = DEFAULT_SMARTRECRUITERS if use_defaults else (args.smartrecruiters or [])
 
-    calls: list[dict[str, Any]] = []
-    if companies:
-        calls.append(
-            {
-                "actor": STARTUP_ATS_ACTOR_ID,
-                "endpoint": build_endpoint(STARTUP_ATS_ACTOR_ID, args.timeout),
-                "payload": {
-                    "companies": companies,
-                    "keywords": args.keywords,
-                    "remoteOnly": bool(args.remote_only),
-                    "maxJobsPerCompany": args.max_jobs,
-                    "includeDescription": False,
-                },
-            }
-        )
-    if workday_urls or smartrecruiters:
-        calls.append(
-            {
-                "actor": ENTERPRISE_ATS_ACTOR_ID,
-                "endpoint": build_endpoint(ENTERPRISE_ATS_ACTOR_ID, args.timeout),
-                "payload": {
-                    "workdayUrls": workday_urls,
-                    "smartrecruitersCompanies": smartrecruiters,
-                    "keywords": args.keywords,
-                    "remoteOnly": bool(args.remote_only),
-                    "includeDetails": not args.no_details,
-                    "maxJobsPerCompany": args.max_jobs,
-                },
-            }
-        )
+    # One Actor reads all five job systems. Workday sites go in as their career
+    # site URL and SmartRecruiters companies as "smartrecruiters:NAME".
+    targets: list[str] = list(companies) + list(workday_urls)
+    for name in smartrecruiters:
+        is_address = name.startswith(("http://", "https://", "smartrecruiters:"))
+        targets.append(name if is_address else f"smartrecruiters:{name}")
 
-    if not calls:
-        print("Error: Provide at least one company, Workday URL, or SmartRecruiters slug.", file=sys.stderr)
+    if not targets:
+        print("Error: Provide at least one company, Workday URL, or SmartRecruiters name.", file=sys.stderr)
         return 1
+
+    calls: list[dict[str, Any]] = [
+        {
+            "actor": ACTOR_API_ID,
+            "endpoint": build_endpoint(ACTOR_API_ID, args.timeout),
+            "payload": {
+                "companies": targets,
+                "keywords": args.keywords,
+                "remoteOnly": bool(args.remote_only),
+                "maxJobsPerCompany": args.max_jobs,
+                "maxItems": args.max_items,
+                # On Workday and SmartRecruiters this opens each job page, which
+                # fills in pay, country and job type. The text itself is not exported.
+                "includeDescription": not args.no_details,
+            },
+        }
+    ]
 
     if args.dry_run:
         print(json.dumps({"dryRun": True, "method": "POST", "calls": calls}, indent=2))

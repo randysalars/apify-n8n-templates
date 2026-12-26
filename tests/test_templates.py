@@ -16,58 +16,84 @@ WORKFLOWS_DIR = REPO_ROOT / "workflows"
 STARTERS_DIR = REPO_ROOT / "starters" / "python"
 AFFILIATE_SCRIPT = REPO_ROOT / "scripts" / "apply_affiliate.py"
 
-VALID_ACTOR_API_IDS = {
-    "potent_armadillo_rf6~shopify-store-intel-actor",
-    "potent_armadillo_rf6~ats-jobs-intel-actor",
-    "potent_armadillo_rf6~workday-smartrecruiters-ats-actor",
-    "potent_armadillo_rf6~app-store-intel-actor",
-    "potent_armadillo_rf6~google-play-intel-actor",
-    "potent_armadillo_rf6~woocommerce-store-intel-actor",
-    "potent_armadillo_rf6~bluesky-social-intel-actor",
-    "potent_armadillo_rf6~hacker-news-intel-actor",
-    "potent_armadillo_rf6~apple-podcasts-intel-actor",
-    "potent_armadillo_rf6~steam-games-intel-actor",
-    "potent_armadillo_rf6~sec-form-d-intel-actor",
-    "potent_armadillo_rf6~github-repo-intel-actor",
-    "potent_armadillo_rf6~yc-companies-intel-actor",
-    "potent_armadillo_rf6~usaspending-contracts-intel-actor",
-    "potent_armadillo_rf6~package-registry-intel-actor",
-}
-
 LIVE_STORE_SLUGS = {
-    "shopify-store-intel-actor",
-    "ats-jobs-intel-actor",
-    "workday-smartrecruiters-ats-actor",
+    "ecommerce-store-checker",
+    "career-site-jobs-scraper",
     "app-store-intel-actor",
     "google-play-intel-actor",
-    "woocommerce-store-intel-actor",
     "bluesky-social-intel-actor",
-    "hacker-news-intel-actor",
     "apple-podcasts-intel-actor",
-    "steam-games-intel-actor",
-    "sec-form-d-intel-actor",
-    "github-repo-intel-actor",
-    "yc-companies-intel-actor",
-    "usaspending-contracts-intel-actor",
-    "package-registry-intel-actor",
+    "yc-companies-scraper",
+    "federal-contracts-expiring-awards",
 }
 
+VALID_ACTOR_API_IDS = {f"potent_armadillo_rf6~{slug}" for slug in LIVE_STORE_SLUGS}
+
 PENDING_STORE_SLUGS: set[str] = set()
+
+# Names that stopped existing on December 26, 2026: renamed or merged Actors
+# (old name -> current name) and Actors that are being unpublished.
+RENAMED_ACTOR_SLUGS = {
+    "ats-jobs-intel-actor": "career-site-jobs-scraper",
+    "workday-smartrecruiters-ats-actor": "career-site-jobs-scraper",
+    "shopify-store-intel-actor": "ecommerce-store-checker",
+    "woocommerce-store-intel-actor": "ecommerce-store-checker",
+    "usaspending-contracts-intel-actor": "federal-contracts-expiring-awards",
+    "yc-companies-intel-actor": "yc-companies-scraper",
+}
+
+RETIRED_ACTOR_SLUGS = {
+    "hacker-news-intel-actor",
+    "github-repo-intel-actor",
+    "sec-form-d-intel-actor",
+    "sec-8k-filings-intel-actor",
+    "steam-games-intel-actor",
+    "package-registry-intel-actor",
+    "clinicaltrials-intel-actor",
+    "federal-register-intel-actor",
+    "openfda-recalls-intel-actor",
+    "wp-plugins-intel-actor",
+}
+
+# Input and output fields of the old Actors that the current Actors do not have.
+REMOVED_ACTOR_FIELDS = (
+    "onlyShopify",
+    "onlyWooCommerce",
+    "checkProductsJson",
+    "checkWpJson",
+    "checkStoreApiProducts",
+    "installedPlugins",
+    "estimatedCategoryCount",
+    "workdayUrls",
+    "smartrecruitersCompanies",
+    "includeDetails",
+)
+
+RETIRED_DIR = REPO_ROOT / "retired"
+RETIRED_WORKFLOWS = {
+    "05-hacker-news-whos-hiring-radar.json",
+    "08-steam-deals-player-count-tracker.json",
+    "09-sec-form-d-funded-startups-crm-n8n.json",
+    "10-github-rising-repos-maintainer-leads-n8n.json",
+    "13-npm-pypi-package-adoption-leads.json",
+}
+RETIRED_STARTERS = {
+    "hacker_news_hiring_radar.py",
+    "steam_deals_tracker.py",
+    "sec_form_d_funding_radar.py",
+    "github_rising_repos_leads.py",
+    "package_adoption_leads.py",
+}
 
 EXPECTED_STARTERS = {
     "enrich_shopify_leads.py",
     "track_competitor_hiring.py",
     "mine_app_review_painpoints.py",
     "woocommerce_store_leads.py",
-    "hacker_news_hiring_radar.py",
     "bluesky_social_monitor.py",
     "apple_podcasts_outreach.py",
-    "steam_deals_tracker.py",
-    "sec_form_d_funding_radar.py",
-    "github_rising_repos_leads.py",
     "yc_startups_leads.py",
     "usaspending_govcon_radar.py",
-    "package_adoption_leads.py",
 }
 
 SECRET_PATTERNS = (
@@ -84,7 +110,7 @@ STORE_URL_RE = re.compile(r"https://apify\.com/potent_armadillo_rf6/[a-z0-9-]+(?
 class TestN8nWorkflowTemplates(unittest.TestCase):
     def test_expected_workflows_and_starters_present(self) -> None:
         wf_files = sorted(WORKFLOWS_DIR.glob("*.json"))
-        self.assertEqual(len(wf_files), 13)
+        self.assertEqual(len(wf_files), 8)
         starter_files = {p.name for p in STARTERS_DIR.glob("*.py")}
         self.assertEqual(starter_files, EXPECTED_STARTERS)
 
@@ -189,11 +215,18 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
             "APIFY_TOKEN",
             "APIFY_API_TOKEN",
             "SIGNAL_FEEDS_API_KEY",
-            "all 13 workflows",
-            "15 fast, browserless, Pay-Per-Event Apify Actors",
-            "yc-companies-intel-actor",
-            "usaspending-contracts-intel-actor",
-            "package-registry-intel-actor",
+            "all 8 workflows",
+            "8 fast, browserless, Pay-Per-Event Apify Actors",
+            "ecommerce-store-checker",
+            "career-site-jobs-scraper",
+            "yc-companies-scraper",
+            "federal-contracts-expiring-awards",
+            "retired/README.md",
+            "$0.002 per store checked",
+            "$0.002 per job delivered",
+            "$0.004 per award delivered",
+            "$0.001 per company delivered",
+            "$0.00005 per run start",
         ):
             self.assertIn(expected, readme_text)
 
@@ -213,19 +246,12 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
             "https://signal-feeds-hub.randy-232.workers.dev/openapi.json",
             "APIFY_API_TOKEN",
             "SIGNAL_FEEDS_API_KEY",
-            "sec-form-d-intel-actor",
-            "github-repo-intel-actor",
-            "yc-companies-intel-actor",
-            "usaspending-contracts-intel-actor",
-            "package-registry-intel-actor",
-            "11 suites",
-            "15-Actor",
-            "Full 15-Actor inventory",
-            "`funding`:",
-            "`devtools`:",
-            "`startups`:",
-            "`govcon`:",
-            "`packages`:",
+            "ecommerce-store-checker",
+            "career-site-jobs-scraper",
+            "yc-companies-scraper",
+            "federal-contracts-expiring-awards",
+            "8 live Apify Store Actors",
+            "December 26, 2026",
             "smithery.ai",
             "mcp.so",
             "glama.ai",
@@ -238,13 +264,12 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
 
         listings_text = (REPO_ROOT / "docs" / "n8n-community-listings.md").read_text(encoding="utf-8")
         for expected in (
-            "13 workflows",
-            "15 Apify Actors",
-            "sec-form-d-intel-actor",
-            "github-repo-intel-actor",
-            "yc-companies-intel-actor",
-            "usaspending-contracts-intel-actor",
-            "package-registry-intel-actor",
+            "8 workflows",
+            "8 Apify Actors",
+            "ecommerce-store-checker",
+            "career-site-jobs-scraper",
+            "yc-companies-scraper",
+            "federal-contracts-expiring-awards",
         ):
             self.assertIn(expected, listings_text)
 
@@ -256,7 +281,7 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
         self.assertEqual(found_store_urls, expected_live_urls)
 
     def test_no_pending_actor_store_urls(self) -> None:
-        self.assertEqual(len(LIVE_STORE_SLUGS), 15)
+        self.assertEqual(len(LIVE_STORE_SLUGS), 8)
         self.assertEqual(len(PENDING_STORE_SLUGS), 0)
         target_files = [
             REPO_ROOT / "README.md",
@@ -264,7 +289,7 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
             *sorted(STARTERS_DIR.glob("*.py")),
             *sorted((REPO_ROOT / "docs").rglob("*.md")),
         ]
-        self.assertGreaterEqual(len(target_files), 31)
+        self.assertGreaterEqual(len(target_files), 23)
         slug_re = re.compile(r"https://apify\.com/potent_armadillo_rf6/([a-z0-9-]+)")
         for path in target_files:
             content = path.read_text(encoding="utf-8")
@@ -288,6 +313,98 @@ class TestN8nWorkflowTemplates(unittest.TestCase):
                     LIVE_STORE_SLUGS,
                     f"Non-live Actor Store URL found in {path.relative_to(REPO_ROOT)}: {url}",
                 )
+
+
+class TestRenamedAndRetiredActors(unittest.TestCase):
+    """Nothing that looks usable may point at an Actor name that no longer exists."""
+
+    def _active_files(self) -> list[Path]:
+        return [
+            *sorted(WORKFLOWS_DIR.glob("*.json")),
+            *sorted(STARTERS_DIR.glob("*.py")),
+        ]
+
+    def _doc_files(self) -> list[Path]:
+        return [REPO_ROOT / "README.md", *sorted((REPO_ROOT / "docs").rglob("*.md"))]
+
+    def test_active_workflows_and_starters_use_no_old_names_or_fields(self) -> None:
+        gone = set(RENAMED_ACTOR_SLUGS) | RETIRED_ACTOR_SLUGS
+        for path in self._active_files():
+            content = path.read_text(encoding="utf-8")
+            rel = path.relative_to(REPO_ROOT)
+            for slug in gone:
+                self.assertNotIn(slug, content, f"{rel} still names {slug}")
+            for field in REMOVED_ACTOR_FIELDS:
+                self.assertIsNone(
+                    re.search(rf"\b{field}\b", content),
+                    f"{rel} still uses the removed field {field}",
+                )
+            for actor_id in re.findall(r"potent_armadillo_rf6~[a-z0-9-]+", content):
+                self.assertIn(actor_id, VALID_ACTOR_API_IDS, f"{rel} calls unknown Actor {actor_id}")
+
+    def test_docs_never_link_or_call_an_old_name(self) -> None:
+        gone = set(RENAMED_ACTOR_SLUGS) | RETIRED_ACTOR_SLUGS
+        for path in self._doc_files():
+            content = path.read_text(encoding="utf-8")
+            rel = path.relative_to(REPO_ROOT)
+            for slug in gone:
+                self.assertNotIn(f"potent_armadillo_rf6/{slug}", content, f"{rel} links to {slug}")
+                self.assertNotIn(f"potent_armadillo_rf6~{slug}", content, f"{rel} calls {slug}")
+            for retired_file in RETIRED_WORKFLOWS:
+                self.assertNotIn(f"(workflows/{retired_file})", content, rel)
+                self.assertNotIn(f"../../workflows/{retired_file}", content, rel)
+            for retired_file in RETIRED_STARTERS:
+                self.assertNotIn(f"python3 starters/python/{retired_file}", content, rel)
+                self.assertNotIn(f"(starters/python/{retired_file})", content, rel)
+            # Old prices of the reworked Actors must not come back.
+            for old_price in ("store-enriched", "contact-page-deep-scan", "job-scraped", "$5.00/1K"):
+                self.assertNotIn(old_price, content, f"{rel} states an old price ({old_price})")
+
+    def test_readme_explains_every_rename_and_retirement(self) -> None:
+        readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("## Renamed and Retired Actors", readme_text)
+        for old_slug, new_slug in RENAMED_ACTOR_SLUGS.items():
+            row = next(
+                (line for line in readme_text.splitlines() if line.startswith(f"| `{old_slug}` |")),
+                None,
+            )
+            self.assertIsNotNone(row, f"README has no rename row for {old_slug}")
+            self.assertIn(f"`{new_slug}`", row)
+        for slug in RETIRED_ACTOR_SLUGS:
+            self.assertIn(f"`{slug}`", readme_text)
+
+    def test_retired_folder_is_clearly_marked(self) -> None:
+        retired_readme = RETIRED_DIR / "README.md"
+        self.assertTrue(retired_readme.is_file())
+        readme_text = retired_readme.read_text(encoding="utf-8")
+        self.assertIn("retired", readme_text.lower())
+
+        wf_dir = RETIRED_DIR / "workflows"
+        self.assertEqual({p.name for p in wf_dir.glob("*.json")}, RETIRED_WORKFLOWS)
+        for path in sorted(wf_dir.glob("*.json")):
+            self.assertIn(path.name, readme_text)
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertTrue(data["name"].startswith("[RETIRED] "), path.name)
+            self.assertFalse(data["active"], path.name)
+            first_note = next(n for n in data["nodes"] if n["type"] == "n8n-nodes-base.stickyNote")
+            self.assertTrue(first_note["parameters"]["content"].startswith("**RETIRED"), path.name)
+            self.assertFalse((WORKFLOWS_DIR / path.name).exists(), f"{path.name} is also in workflows/")
+
+        st_dir = RETIRED_DIR / "starters" / "python"
+        self.assertEqual({p.name for p in st_dir.glob("*.py")}, RETIRED_STARTERS)
+        env = {k: v for k, v in os.environ.items() if k != "APIFY_TOKEN"}
+        env["APIFY_TOKEN"] = "not-a-real-token"
+        for path in sorted(st_dir.glob("*.py")):
+            self.assertIn(path.name, readme_text)
+            self.assertFalse((STARTERS_DIR / path.name).exists(), f"{path.name} is also in starters/python/")
+            self.assertIn('"""RETIRED on December 26, 2026', path.read_text(encoding="utf-8"))
+            # Even with a token set, a retired starter stops before any request.
+            res = subprocess.run(
+                [sys.executable, str(path)], env=env, capture_output=True, text=True, check=False
+            )
+            self.assertEqual(res.returncode, 2, f"{path.name}: {res.stderr}")
+            self.assertIn("retired", res.stderr)
+            self.assertEqual(res.stdout, "")
 
 
 class TestAffiliateScript(unittest.TestCase):
@@ -420,19 +537,58 @@ class TestPythonStartersDryRun(unittest.TestCase):
 
     def test_shopify_starter_dry_run(self) -> None:
         data = self._run_dry("enrich_shopify_leads.py")
-        self.assertIn("potent_armadillo_rf6~shopify-store-intel-actor", data["endpoint"])
-        self.assertTrue(data["payload"]["onlyShopify"])
+        self.assertIn("potent_armadillo_rf6~ecommerce-store-checker/", data["endpoint"])
+        self.assertEqual(data["payload"]["onlyPlatform"], "Shopify")
+        self.assertEqual(
+            set(data["payload"]),
+            {"stores", "checkContactPages", "checkSitemap", "checkProductSample", "onlyPlatform", "maxConcurrency"},
+        )
 
     def test_ats_starter_dry_run(self) -> None:
         data = self._run_dry("track_competitor_hiring.py")
-        actors = {c["actor"] for c in data["calls"]}
+        self.assertEqual(len(data["calls"]), 1)
+        call = data["calls"][0]
+        self.assertEqual(call["actor"], "potent_armadillo_rf6~career-site-jobs-scraper")
+        self.assertIn("potent_armadillo_rf6~career-site-jobs-scraper/", call["endpoint"])
+        payload = call["payload"]
+        # One Actor takes names, Workday URLs and SmartRecruiters companies in one list.
         self.assertEqual(
-            actors,
-            {
-                "potent_armadillo_rf6~ats-jobs-intel-actor",
-                "potent_armadillo_rf6~workday-smartrecruiters-ats-actor",
-            },
+            payload["companies"],
+            [
+                "stripe",
+                "openai",
+                "linear",
+                "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite",
+                "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site",
+                "smartrecruiters:BoschGroup",
+                "smartrecruiters:Equinox",
+            ],
         )
+        self.assertEqual(
+            set(payload),
+            {"companies", "keywords", "remoteOnly", "maxJobsPerCompany", "maxItems", "includeDescription"},
+        )
+        self.assertEqual(payload["maxItems"], 200)
+
+    def test_ats_workflow_calls_one_actor_with_same_input_as_starter(self) -> None:
+        wf = json.loads(
+            (WORKFLOWS_DIR / "02-daily-competitor-ats-hiring-salary-radar-slack.json").read_text(encoding="utf-8")
+        )
+        apify_nodes = [
+            n for n in wf["nodes"]
+            if n["type"] == "n8n-nodes-base.httpRequest" and "api.apify.com" in n["parameters"].get("url", "")
+        ]
+        self.assertEqual(len(apify_nodes), 1)
+        self.assertIn("potent_armadillo_rf6~career-site-jobs-scraper/", apify_nodes[0]["parameters"]["url"])
+        starter_payload = self._run_dry("track_competitor_hiring.py")["calls"][0]["payload"]
+        body = apify_nodes[0]["parameters"]["jsonBody"]
+        for key in starter_payload:
+            self.assertIn(f"{key}: $json.{key}", body)
+        set_node = next(n for n in wf["nodes"] if n["id"] == "wf02-set-targets")
+        assigned = {a["name"]: a["value"] for a in set_node["parameters"]["assignments"]["assignments"]}
+        self.assertEqual(set(assigned), set(starter_payload))
+        for target in starter_payload["companies"]:
+            self.assertIn(f'"{target}"', assigned["companies"])
 
     def test_reviews_starter_dry_run(self) -> None:
         data = self._run_dry("mine_app_review_painpoints.py")
@@ -450,15 +606,110 @@ class TestPythonStartersDryRun(unittest.TestCase):
 
     def test_woocommerce_starter_dry_run(self) -> None:
         data = self._run_dry("woocommerce_store_leads.py")
-        self.assertIn("potent_armadillo_rf6~woocommerce-store-intel-actor", data["endpoint"])
-        self.assertTrue(data["payload"]["onlyWooCommerce"])
+        self.assertIn("potent_armadillo_rf6~ecommerce-store-checker/", data["endpoint"])
+        self.assertEqual(data["payload"]["onlyPlatform"], "WooCommerce")
+        self.assertEqual(
+            set(data["payload"]),
+            {"stores", "checkContactPages", "checkSitemap", "checkProductSample", "onlyPlatform", "maxConcurrency"},
+        )
 
-    def test_hacker_news_starter_dry_run(self) -> None:
-        data = self._run_dry("hacker_news_hiring_radar.py")
-        self.assertIn("potent_armadillo_rf6~hacker-news-intel-actor", data["endpoint"])
-        self.assertEqual(data["payload"]["mode"], "whoIsHiring")
-        self.assertTrue(data["payload"]["remoteOnly"])
-        self.assertEqual(data["payload"]["maxItems"], 50)
+    def test_store_checker_real_schema_python_and_js(self) -> None:
+        # Rows shaped like the merged Actor's output: one schema for both platforms,
+        # with plugins in installedApps.
+        base = {
+            "status": "ok",
+            "isShopify": False,
+            "isWooCommerce": False,
+            "isWordPress": False,
+            "emails": [],
+            "phones": [],
+            "socialLinks": {},
+            "installedApps": [],
+            "themeName": None,
+            "myshopifyDomain": None,
+            "contactPageUrl": None,
+            "estimatedProductCount": None,
+            "estimatedCollectionCount": None,
+            "currency": None,
+            "charged": True,
+        }
+        woo_row = {
+            **base,
+            "domain": "woo.example",
+            "url": "https://woo.example/",
+            "platform": "WooCommerce",
+            "isWooCommerce": True,
+            "isWordPress": True,
+            "brandName": "Woo Example",
+            "emails": ["hello@woo.example"],
+            "socialLinks": {"instagram": "https://instagram.com/wooexample"},
+            "installedApps": ["Klaviyo", "Elementor", "Yoast SEO"],
+            "themeName": "hello-elementor",
+            "estimatedProductCount": 117,
+            "estimatedCollectionCount": 12,
+            "currency": "USD",
+        }
+        shopify_row = {
+            **base,
+            "domain": "shop.example",
+            "url": "https://shop.example/",
+            "platform": "Shopify",
+            "isShopify": True,
+            "brandName": "Shop Example",
+            "emails": ["support@shop.example"],
+            "installedApps": ["Klaviyo", "Shop Pay"],
+            "myshopifyDomain": "shop-example.myshopify.com",
+            "estimatedProductCount": 40,
+            "estimatedCollectionCount": 6,
+            "currency": "USD",
+        }
+
+        sys.path.insert(0, str(STARTERS_DIR))
+        try:
+            import enrich_shopify_leads
+            import woocommerce_store_leads
+        finally:
+            sys.path.pop(0)
+
+        woo_py = woocommerce_store_leads.normalize_lead_rows([woo_row, shopify_row], qualified_only=True)
+        self.assertEqual([r["domain"] for r in woo_py], ["woo.example"])
+        self.assertEqual(woo_py[0]["installedApps"], "Klaviyo, Elementor, Yoast SEO")
+        self.assertEqual(woo_py[0]["estimatedCollectionCount"], 12)
+        self.assertEqual(woo_py[0]["themeName"], "hello-elementor")
+        self.assertNotIn("installedPlugins", woo_py[0])
+
+        shop_py = enrich_shopify_leads.normalize_lead_rows([woo_row, shopify_row], qualified_only=True)
+        self.assertEqual([r["domain"] for r in shop_py], ["shop.example"])
+        self.assertTrue(shop_py[0]["hasKlaviyo"])
+        self.assertEqual(shop_py[0]["myshopifyDomain"], "shop-example.myshopify.com")
+
+        woo_js = self._run_node_code("04-woocommerce-wordpress-store-leads-crm.json", "wf04-code-format", [woo_row])
+        crm = woo_js[0]["json"]["crmPayload"]
+        self.assertEqual(crm["installedApps"], ["Klaviyo", "Elementor", "Yoast SEO"])
+        self.assertEqual(crm["estimatedCollectionCount"], 12)
+        self.assertEqual(crm["themeName"], "hello-elementor")
+        self.assertNotIn("installedPlugins", crm)
+        self.assertIn("3 apps and plugins", woo_js[0]["json"]["slackText"])
+
+        shop_js = self._run_node_code("01-shopify-klaviyo-lead-enrichment-sheets.json", "wf01-code-format", [shopify_row])
+        self.assertEqual(shop_js[0]["json"]["installedApps"], "Klaviyo, Shop Pay")
+        self.assertTrue(shop_js[0]["json"]["hasKlaviyo"])
+
+        # The batch node sends only fields the merged Actor accepts.
+        batches = self._run_node_code(
+            "01-shopify-klaviyo-lead-enrichment-sheets.json", "wf01-code-batch", [{"domain": "https://Shop.Example/x"}]
+        )
+        self.assertEqual(
+            batches[0]["json"],
+            {
+                "stores": ["shop.example"],
+                "checkContactPages": True,
+                "checkSitemap": True,
+                "checkProductSample": False,
+                "onlyPlatform": "Shopify",
+                "maxConcurrency": 4,
+            },
+        )
 
     def test_bluesky_starter_dry_run(self) -> None:
         data = self._run_dry("bluesky_social_monitor.py")
@@ -473,70 +724,6 @@ class TestPythonStartersDryRun(unittest.TestCase):
         self.assertTrue(data["payload"]["includeTopCharts"])
         self.assertTrue(data["payload"]["includeRssDetails"])
         self.assertFalse(data["payload"]["includeEpisodes"])
-
-    def test_steam_starter_dry_run(self) -> None:
-        data = self._run_dry("steam_deals_tracker.py")
-        self.assertIn("potent_armadillo_rf6~steam-games-intel-actor", data["endpoint"])
-        self.assertEqual(data["payload"]["featuredLists"], ["specials", "top_sellers"])
-        self.assertTrue(data["payload"]["onlyDiscounted"])
-        self.assertEqual(data["payload"]["minDiscountPercent"], 30)
-        self.assertTrue(data["payload"]["includePlayerCount"])
-
-    def test_hacker_news_real_schema_python_and_js(self) -> None:
-        sample_row = {
-            "recordType": "hiring_lead",
-            "objectID": "42999999",
-            "hnUrl": "https://news.ycombinator.com/item?id=42999999",
-            "author": "founder_handle",
-            "createdAt": "2026-12-01T16:00:00.000Z",
-            "title": "Ask HN: Who is hiring? (December 2026)",
-            "headerLine": "Acme AI | Senior Python & TypeScript Engineer | REMOTE (US/EU) | $180k-$220k",
-            "company": "Acme AI",
-            "isRemote": True,
-            "locations": ["Remote", "US", "EU"],
-            "salaryText": "$180k-$220k",
-            "applyUrls": ["https://acme.ai/careers/senior-eng"],
-            "contactEmails": ["jobs@acme.ai"],
-            "techKeywords": ["Python", "TypeScript", "Postgres"],
-            "text": "Acme AI | Senior Python & TypeScript Engineer | REMOTE (US/EU) | $180k-$220k\nBuilding distributed data pipelines.",
-        }
-
-        sys.path.insert(0, str(STARTERS_DIR))
-        try:
-            import hacker_news_hiring_radar as hn_mod
-        finally:
-            sys.path.pop(0)
-
-        py_rows = hn_mod.normalize_hiring_rows(
-            [sample_row],
-            keywords=["Python", "TypeScript", "Rust"],
-            require_salary=True,
-        )
-        self.assertEqual(len(py_rows), 1)
-        self.assertEqual(py_rows[0]["objectID"], "42999999")
-        self.assertEqual(py_rows[0]["dedupeKey"], "hn:42999999")
-        self.assertEqual(py_rows[0]["role"], sample_row["headerLine"])
-        self.assertNotIn("Ask HN: Who is hiring?", py_rows[0]["role"])
-        self.assertEqual(py_rows[0]["location"], "Remote, US, EU")
-        self.assertEqual(py_rows[0]["applyUrl"], "https://acme.ai/careers/senior-eng")
-        self.assertEqual(py_rows[0]["contactEmails"], "jobs@acme.ai")
-        self.assertEqual(py_rows[0]["matchedKeywords"], "Python, TypeScript")
-
-        js_out = self._run_node_code(
-            "05-hacker-news-whos-hiring-radar.json",
-            "wf05-code-filter",
-            [sample_row],
-            {"techKeywords": ["Python", "TypeScript", "Rust"], "requireSalary": True},
-        )
-        self.assertEqual(len(js_out), 1)
-        j = js_out[0]["json"]
-        self.assertEqual(j["objectID"], "42999999")
-        self.assertEqual(j["dedupeKey"], "hn:42999999")
-        self.assertEqual(j["role"], sample_row["headerLine"])
-        self.assertEqual(j["location"], "Remote, US, EU")
-        self.assertEqual(j["applyUrl"], "https://acme.ai/careers/senior-eng")
-        self.assertEqual(j["contactEmails"], "jobs@acme.ai")
-        self.assertEqual(j["matchedKeywords"], "Python, TypeScript")
 
     def test_bluesky_real_schema_python_and_js(self) -> None:
         sample_rows = [
@@ -736,366 +923,10 @@ class TestPythonStartersDryRun(unittest.TestCase):
         self.assertEqual(len(js_slack), 1)
         self.assertEqual(js_slack[0]["json"]["totalShows"], 1)
 
-    def test_steam_games_real_schema_python_and_js(self) -> None:
-        sample_rows = [
-            {
-                "appId": 1145360,
-                "storeUrl": "https://store.steampowered.com/app/1145360/",
-                "name": "Hades",
-                "type": "game",
-                "isFree": False,
-                "currency": "USD",
-                "initialPrice": 24.99,
-                "finalPrice": 9.99,
-                "discountPercent": 60,
-                "priceFormatted": "$9.99",
-                "currentPlayers": 14500,
-                "developers": ["Supergiant Games"],
-                "publishers": ["Supergiant Games"],
-                "releaseDate": "Sep 17, 2020",
-                "comingSoon": False,
-                "genres": ["Action", "Indie", "RPG"],
-                "categories": ["Single-player"],
-                "platforms": {"windows": True, "mac": True, "linux": False},
-                "metacriticScore": 93,
-                "recommendationsTotal": 250000,
-                "headerImage": "https://shared.akamai.steamstatic.com/hades.jpg",
-                "country": "US",
-                "source": "featured:specials",
-                "scrapedAt": "2026-12-06T12:00:00+00:00",
-            },
-            {
-                "appId": 999001,
-                "storeUrl": "https://store.steampowered.com/app/999001/",
-                "name": "Low Player Deal",
-                "discountPercent": 75,
-                "currentPlayers": 250,
-                "platforms": {"windows": True, "mac": False, "linux": False},
-            },
-            {
-                "appId": 999002,
-                "storeUrl": "https://store.steampowered.com/app/999002/",
-                "name": "Shallow Discount Hit",
-                "discountPercent": 15,
-                "currentPlayers": 20000,
-                "platforms": {"windows": True, "mac": False, "linux": False},
-            },
-            {
-                "appId": 999003,
-                "storeUrl": "https://store.steampowered.com/app/999003/",
-                "name": "Missing Player Count",
-                "discountPercent": 50,
-                "currentPlayers": None,
-                "platforms": {"windows": True, "mac": False, "linux": False},
-            },
-        ]
-
-        sys.path.insert(0, str(STARTERS_DIR))
-        try:
-            import steam_deals_tracker as steam_mod
-        finally:
-            sys.path.pop(0)
-
-        py_rows = steam_mod.normalize_steam_deals(
-            sample_rows,
-            min_discount_percent=30,
-            min_current_players=1000,
-            require_player_threshold=True,
-        )
-        self.assertEqual(len(py_rows), 1)
-        self.assertEqual(py_rows[0]["dedupeKey"], "steam:1145360")
-        self.assertEqual(py_rows[0]["name"], "Hades")
-        self.assertEqual(py_rows[0]["discountPercent"], 60)
-        self.assertEqual(py_rows[0]["currentPlayers"], 14500)
-        self.assertEqual(py_rows[0]["genres"], "Action, Indie, RPG")
-        self.assertTrue(py_rows[0]["windows"])
-        self.assertFalse(py_rows[0]["linux"])
-
-        js_filtered = self._run_node_code(
-            "08-steam-deals-player-count-tracker.json",
-            "wf08-code-filter",
-            sample_rows,
-            {"minCurrentPlayers": 1000, "minDiscountPercent": 30},
-        )
-        self.assertEqual(len(js_filtered), 1)
-        j = js_filtered[0]["json"]
-        self.assertEqual(j["dedupeKey"], "steam:1145360")
-        self.assertEqual(j["name"], "Hades")
-        self.assertEqual(j["discountPercent"], 60)
-        self.assertEqual(j["currentPlayers"], 14500)
-        self.assertEqual(j["genres"], "Action, Indie, RPG")
-
-        js_alert = self._run_node_code(
-            "08-steam-deals-player-count-tracker.json",
-            "wf08-code-alert",
-            [j],
-        )
-        self.assertEqual(len(js_alert), 1)
-        self.assertEqual(js_alert[0]["json"]["totalDeals"], 1)
-        self.assertIn("Hades", js_alert[0]["json"]["discordPayload"]["content"])
-
-    def test_sec_form_d_starter_dry_run(self) -> None:
-        data = self._run_dry("sec_form_d_funding_radar.py")
-        self.assertIn("potent_armadillo_rf6~sec-form-d-intel-actor", data["endpoint"])
-        self.assertTrue(data["payload"]["excludePooledFunds"])
-        self.assertEqual(data["payload"]["minAmountSoldUsd"], 250000.0)
-        self.assertEqual(
-            data["payload"]["industryGroups"],
-            ["Technology", "Biotechnology", "Health Care"],
-        )
-
-    def test_github_rising_repos_starter_dry_run(self) -> None:
-        data = self._run_dry("github_rising_repos_leads.py")
-        self.assertIn("potent_armadillo_rf6~github-repo-intel-actor", data["endpoint"])
-        self.assertTrue(data["payload"]["includeMaintainerProfile"])
-        self.assertEqual(data["payload"]["createdWithinDays"], 30)
-        self.assertEqual(data["payload"]["minStars"], 50)
-        self.assertNotIn("githubToken", data["payload"])
-
-    def test_sec_form_d_real_schema_python_and_js(self) -> None:
-        sample_rows = [
-            {
-                "cik": "0002168683",
-                "accessionNumber": "0002168683-26-000001",
-                "formType": "D",
-                "filingDate": "2026-12-05",
-                "entityName": "NovaCloud AI Inc.",
-                "industryGroup": "Technology",
-                "stateOrCountry": "CA",
-                "totalOfferingAmount": 12000000,
-                "totalAmountSold": 8500000,
-                "totalNumberAlreadyInvested": 14,
-                "isPooledInvestmentFund": False,
-                "leadContactName": "Elena Vance",
-                "relatedPersons": [
-                    {
-                        "firstName": "Elena",
-                        "lastName": "Vance",
-                        "fullName": "Elena Vance",
-                        "relationships": ["Executive Officer", "Director"],
-                        "city": "San Francisco",
-                        "state": "CA",
-                    }
-                ],
-                "edgarFilingUrl": "https://www.sec.gov/Archives/edgar/data/2168683/000216868326000001/0002168683-26-000001-index.htm",
-            },
-            {
-                "cik": "0001999001",
-                "accessionNumber": "0001999001-26-000002",
-                "formType": "D",
-                "filingDate": "2026-12-04",
-                "entityName": "BioPulse Health Labs",
-                "industryGroup": "Health Care",
-                "stateOrCountry": "MA",
-                "totalOfferingAmount": 5000000,
-                "totalAmountSold": 3200000,
-                "totalNumberAlreadyInvested": 9,
-                "isPooledInvestmentFund": False,
-                "leadContactName": "Marcus Chen",
-                "relatedPersons": [
-                    {
-                        "firstName": "Marcus",
-                        "lastName": "Chen",
-                        "fullName": "Marcus Chen",
-                        "relationships": ["Executive Officer"],
-                        "city": "Boston",
-                        "state": "MA",
-                    }
-                ],
-                "edgarFilingUrl": "https://www.sec.gov/Archives/edgar/data/1999001/000199900126000002/0001999001-26-000002-index.htm",
-            },
-            {
-                "cik": "0001888002",
-                "accessionNumber": "0001888002-26-000003",
-                "formType": "D",
-                "filingDate": "2026-12-04",
-                "entityName": "Alpha Hedge Fund LP",
-                "industryGroup": "Pooled Investment Fund",
-                "stateOrCountry": "NY",
-                "totalOfferingAmount": 50000000,
-                "totalAmountSold": 25000000,
-                "totalNumberAlreadyInvested": 40,
-                "isPooledInvestmentFund": True,
-                "leadContactName": "Fund GP",
-                "relatedPersons": [],
-                "edgarFilingUrl": "https://www.sec.gov/Archives/edgar/data/1888002/000188800226000003/index.htm",
-            },
-            {
-                "cik": "0001777003",
-                "accessionNumber": "0001777003-26-000004",
-                "formType": "D",
-                "filingDate": "2026-12-03",
-                "entityName": "Sunbelt Commercial Properties LLC",
-                "industryGroup": "Real Estate",
-                "stateOrCountry": "TX",
-                "totalOfferingAmount": 4000000,
-                "totalAmountSold": 1500000,
-                "totalNumberAlreadyInvested": 6,
-                "isPooledInvestmentFund": False,
-                "leadContactName": "Pat Broker",
-                "relatedPersons": [],
-                "edgarFilingUrl": "https://www.sec.gov/Archives/edgar/data/1777003/000177700326000004/index.htm",
-            },
-        ]
-
-        sys.path.insert(0, str(STARTERS_DIR))
-        try:
-            import sec_form_d_funding_radar as formd_mod
-        finally:
-            sys.path.pop(0)
-
-        py_rows = formd_mod.normalize_form_d_rows(
-            sample_rows,
-            exclude_pooled=True,
-            target_industries_only=True,
-            min_amount_sold_usd=250000,
-        )
-        self.assertEqual(len(py_rows), 2)
-        self.assertEqual(py_rows[0]["entityName"], "NovaCloud AI Inc.")
-        self.assertEqual(py_rows[0]["cik"], "0002168683")
-        self.assertEqual(py_rows[0]["accessionNumber"], "0002168683-26-000001")
-        self.assertEqual(py_rows[0]["industryGroup"], "Technology")
-        self.assertEqual(py_rows[0]["stateOrCountry"], "CA")
-        self.assertEqual(py_rows[0]["totalOfferingAmount"], 12000000)
-        self.assertEqual(py_rows[0]["totalAmountSold"], 8500000)
-        self.assertEqual(py_rows[0]["totalNumberAlreadyInvested"], 14)
-        self.assertFalse(py_rows[0]["isPooledInvestmentFund"])
-        self.assertEqual(py_rows[0]["leadContactName"], "Elena Vance")
-        self.assertEqual(len(py_rows[0]["relatedPersons"]), 1)
-        self.assertIn("2168683", py_rows[0]["edgarFilingUrl"])
-        self.assertEqual(py_rows[1]["entityName"], "BioPulse Health Labs")
-
-        js_out = self._run_node_code(
-            "09-sec-form-d-funded-startups-crm-n8n.json",
-            "wf09-code-filter",
-            sample_rows,
-        )
-        self.assertEqual(len(js_out), 2)
-        j = js_out[0]["json"]
-        self.assertEqual(j["entityName"], "NovaCloud AI Inc.")
-        self.assertEqual(j["totalAmountSold"], 8500000)
-        self.assertEqual(j["totalOfferingAmount"], 12000000)
-        self.assertEqual(j["leadContactName"], "Elena Vance")
-        self.assertEqual(j["stateOrCountry"], "CA")
-        self.assertEqual(j["crmPayload"]["entityName"], "NovaCloud AI Inc.")
-        self.assertEqual(j["crmPayload"]["edgarFilingUrl"], sample_rows[0]["edgarFilingUrl"])
-        self.assertEqual(js_out[1]["json"]["entityName"], "BioPulse Health Labs")
-
-    def test_github_rising_repos_real_schema_python_and_js(self) -> None:
-        sample_rows = [
-            {
-                "recordType": "repository",
-                "repoId": 1001,
-                "fullName": "acme-dev/fast-mcp",
-                "repoUrl": "https://github.com/acme-dev/fast-mcp",
-                "description": "Zero-overhead MCP server toolkit for AI agents",
-                "homepageUrl": "https://fastmcp.dev",
-                "language": "TypeScript",
-                "topics": ["mcp", "devtools", "ai-agent"],
-                "stars": 1400,
-                "ageDays": 10,
-                "starsPerDay": 140.0,
-                "archived": False,
-                "maintainerName": "Ada Lovelace",
-                "maintainerCompany": "Acme DevTools",
-                "maintainerEmail": "ada@fastmcp.dev",
-                "maintainerTwitter": "adalovelace",
-                "maintainerFollowers": 4200,
-            },
-            {
-                "recordType": "repository",
-                "repoId": 1002,
-                "fullName": "labs-io/agent-sdk",
-                "repoUrl": "https://github.com/labs-io/agent-sdk",
-                "description": "Lightweight Python SDK for workflow agents",
-                "homepageUrl": "https://labs.io",
-                "language": "Python",
-                "topics": ["sdk", "agent"],
-                "stars": 900,
-                "ageDays": 30,
-                "starsPerDay": 30.0,
-                "archived": False,
-                "maintainerName": "Grace Hopper",
-                "maintainerCompany": "Labs IO",
-                "maintainerEmail": "grace@labs.io",
-                "maintainerTwitter": "gracehopper",
-                "maintainerFollowers": 8100,
-            },
-            {
-                "recordType": "repository",
-                "repoId": 1003,
-                "fullName": "hobby/notes-app",
-                "repoUrl": "https://github.com/hobby/notes-app",
-                "description": "Simple markdown notes",
-                "homepageUrl": None,
-                "language": "JavaScript",
-                "topics": ["notes"],
-                "stars": 12,
-                "ageDays": 20,
-                "starsPerDay": 0.6,
-                "archived": False,
-                "maintainerName": "Hobby Dev",
-                "maintainerCompany": None,
-                "maintainerEmail": None,
-                "maintainerTwitter": None,
-                "maintainerFollowers": 15,
-            },
-        ]
-
-        sys.path.insert(0, str(STARTERS_DIR))
-        try:
-            import github_rising_repos_leads as gh_mod
-        finally:
-            sys.path.pop(0)
-
-        py_rows = gh_mod.normalize_github_repo_rows(
-            sample_rows,
-            min_stars_per_day=5.0,
-            hot_devtools_only=True,
-        )
-        self.assertEqual(len(py_rows), 2)
-        self.assertEqual(py_rows[0]["fullName"], "acme-dev/fast-mcp")
-        self.assertEqual(py_rows[0]["stars"], 1400)
-        self.assertEqual(py_rows[0]["starsPerDay"], 140.0)
-        self.assertEqual(py_rows[0]["language"], "TypeScript")
-        self.assertEqual(py_rows[0]["topics"], ["mcp", "devtools", "ai-agent"])
-        self.assertEqual(py_rows[0]["homepageUrl"], "https://fastmcp.dev")
-        self.assertEqual(py_rows[0]["maintainerName"], "Ada Lovelace")
-        self.assertEqual(py_rows[0]["maintainerCompany"], "Acme DevTools")
-        self.assertEqual(py_rows[0]["maintainerEmail"], "ada@fastmcp.dev")
-        self.assertEqual(py_rows[0]["maintainerTwitter"], "adalovelace")
-        self.assertEqual(py_rows[0]["maintainerFollowers"], 4200)
-        self.assertEqual(py_rows[0]["repoUrl"], "https://github.com/acme-dev/fast-mcp")
-        self.assertEqual(py_rows[1]["fullName"], "labs-io/agent-sdk")
-
-        js_ranked = self._run_node_code(
-            "10-github-rising-repos-maintainer-leads-n8n.json",
-            "wf10-code-rank",
-            sample_rows,
-            {"minStarsPerDay": 5},
-        )
-        self.assertEqual(len(js_ranked), 3)
-        self.assertEqual(js_ranked[0]["json"]["fullName"], "acme-dev/fast-mcp")
-        self.assertEqual(js_ranked[0]["json"]["starsPerDay"], 140.0)
-        self.assertTrue(js_ranked[0]["json"]["isHotDevToolsLead"])
-        self.assertEqual(js_ranked[1]["json"]["fullName"], "labs-io/agent-sdk")
-        self.assertTrue(js_ranked[1]["json"]["isHotDevToolsLead"])
-        self.assertEqual(js_ranked[2]["json"]["fullName"], "hobby/notes-app")
-        self.assertFalse(js_ranked[2]["json"]["isHotDevToolsLead"])
-
-        hot_leads = [item["json"] for item in js_ranked if item["json"]["isHotDevToolsLead"]]
-        js_slack = self._run_node_code(
-            "10-github-rising-repos-maintainer-leads-n8n.json",
-            "wf10-code-slack",
-            hot_leads,
-        )
-        self.assertEqual(len(js_slack), 1)
-        self.assertEqual(js_slack[0]["json"]["totalHotLeads"], 2)
-        self.assertIn("acme-dev/fast-mcp", js_slack[0]["json"]["slackBlocks"][3]["text"]["text"])
-
     def test_yc_startups_starter_dry_run(self) -> None:
         data = self._run_dry("yc_startups_leads.py")
-        self.assertIn("potent_armadillo_rf6~yc-companies-intel-actor", data["endpoint"])
+        self.assertIn("potent_armadillo_rf6~yc-companies-scraper/", data["endpoint"])
+        self.assertEqual(data["payload"]["dataset"], "hiring")
         self.assertTrue(data["payload"]["onlyHiring"])
         self.assertEqual(data["payload"]["industries"], ["B2B"])
         self.assertEqual(data["payload"]["statuses"], ["Active"])
@@ -1104,19 +935,13 @@ class TestPythonStartersDryRun(unittest.TestCase):
 
     def test_usaspending_govcon_starter_dry_run(self) -> None:
         data = self._run_dry("usaspending_govcon_radar.py")
-        self.assertIn("potent_armadillo_rf6~usaspending-contracts-intel-actor", data["endpoint"])
+        self.assertIn("potent_armadillo_rf6~federal-contracts-expiring-awards/", data["endpoint"])
+        self.assertEqual(data["payload"]["mode"], "awards")
+        self.assertNotIn("maxAwardAmountUsd", data["payload"])
         self.assertEqual(data["payload"]["awardTypeCodes"], ["A", "B", "C", "D"])
         self.assertEqual(data["payload"]["minAwardAmountUsd"], 100000.0)
         self.assertTrue(data["payload"]["includeAwardDetails"])
         self.assertEqual(data["payload"]["lookbackDays"], 14)
-
-    def test_package_adoption_starter_dry_run(self) -> None:
-        data = self._run_dry("package_adoption_leads.py")
-        self.assertIn("potent_armadillo_rf6~package-registry-intel-actor", data["endpoint"])
-        self.assertTrue(data["payload"]["includeDownloadStats"])
-        self.assertEqual(data["payload"]["minWeeklyDownloads"], 10000)
-        self.assertEqual(data["payload"]["npmQueries"], ["mcp", "ai-agent", "llm-sdk"])
-        self.assertEqual(data["payload"]["pypiPackages"], ["mcp", "pydantic-ai", "fastmcp"])
 
     def test_yc_startups_real_schema_python_and_js(self) -> None:
         sample_rows = [
@@ -1310,98 +1135,6 @@ class TestPythonStartersDryRun(unittest.TestCase):
         self.assertEqual(js_slack[0]["json"]["totalAwards"], 2)
         self.assertEqual(js_slack[0]["json"]["totalAwardVolumeUsd"], 3300000)
         self.assertIn("Apex Cyber Defense LLC", js_slack[0]["json"]["slackBlocks"][3]["text"]["text"])
-
-    def test_package_adoption_real_schema_python_and_js(self) -> None:
-        sample_rows = [
-            {
-                "registry": "npm",
-                "packageName": "@modelcontextprotocol/sdk",
-                "latestVersion": "1.12.0",
-                "weeklyDownloads": 420000,
-                "monthlyDownloads": 1650000,
-                "dependentsCount": 890,
-                "qualityScore": 0.94,
-                "popularityScore": 0.91,
-                "maintenanceScore": 0.98,
-                "license": "MIT",
-                "leadMaintainerName": "Justin Spahr-Summers",
-                "leadMaintainerEmail": "maintainers@modelcontextprotocol.io",
-                "lastPublishedAt": "2026-12-04T18:20:00Z",
-                "repositoryUrl": "https://github.com/modelcontextprotocol/typescript-sdk",
-                "registryUrl": "https://www.npmjs.com/package/@modelcontextprotocol/sdk",
-                "description": "TypeScript SDK for Model Context Protocol servers and clients",
-            },
-            {
-                "registry": "pypi",
-                "packageName": "fastmcp",
-                "latestVersion": "2.4.1",
-                "weeklyDownloads": 185000,
-                "monthlyDownloads": 710000,
-                "dependentsCount": 310,
-                "qualityScore": 0.92,
-                "popularityScore": 0.88,
-                "maintenanceScore": 0.96,
-                "license": "Apache-2.0",
-                "leadMaintainerName": "Jeremiah Lowin",
-                "leadMaintainerEmail": "team@jlowin.dev",
-                "lastPublishedAt": "2026-12-05T11:00:00Z",
-                "repositoryUrl": "https://github.com/jlowin/fastmcp",
-                "registryUrl": "https://pypi.org/project/fastmcp/",
-                "description": "The fast, Pythonic way to build MCP servers",
-            },
-            {
-                "registry": "npm",
-                "packageName": "tiny-experimental-cli",
-                "latestVersion": "0.0.2",
-                "weeklyDownloads": 120,
-                "monthlyDownloads": 450,
-                "leadMaintainerName": "Hobby Author",
-                "leadMaintainerEmail": "",
-                "repositoryUrl": "",
-            },
-        ]
-
-        sys.path.insert(0, str(STARTERS_DIR))
-        try:
-            import package_adoption_leads as pkg_mod
-        finally:
-            sys.path.pop(0)
-
-        py_rows = pkg_mod.normalize_package_rows(
-            sample_rows,
-            min_weekly_downloads=10000,
-            qualified_only=True,
-        )
-        self.assertEqual(len(py_rows), 2)
-        self.assertEqual(py_rows[0]["packageName"], "@modelcontextprotocol/sdk")
-        self.assertEqual(py_rows[0]["weeklyDownloads"], 420000)
-        self.assertEqual(py_rows[0]["leadMaintainerEmail"], "maintainers@modelcontextprotocol.io")
-        self.assertTrue(py_rows[0]["isQualifiedMaintainerLead"])
-        self.assertEqual(py_rows[1]["packageName"], "fastmcp")
-
-        js_ranked = self._run_node_code(
-            "13-npm-pypi-package-adoption-leads.json",
-            "wf13-code-rank",
-            sample_rows,
-            {"minWeeklyDownloads": 10000},
-        )
-        self.assertEqual(len(js_ranked), 3)
-        self.assertEqual(js_ranked[0]["json"]["packageName"], "@modelcontextprotocol/sdk")
-        self.assertTrue(js_ranked[0]["json"]["isQualifiedMaintainerLead"])
-        self.assertEqual(js_ranked[1]["json"]["packageName"], "fastmcp")
-        self.assertTrue(js_ranked[1]["json"]["isQualifiedMaintainerLead"])
-        self.assertEqual(js_ranked[2]["json"]["packageName"], "tiny-experimental-cli")
-        self.assertFalse(js_ranked[2]["json"]["isQualifiedMaintainerLead"])
-
-        qualified = [item["json"] for item in js_ranked if item["json"]["isQualifiedMaintainerLead"]]
-        js_slack = self._run_node_code(
-            "13-npm-pypi-package-adoption-leads.json",
-            "wf13-code-slack",
-            qualified,
-        )
-        self.assertEqual(len(js_slack), 1)
-        self.assertEqual(js_slack[0]["json"]["totalQualifiedLeads"], 2)
-        self.assertIn("@modelcontextprotocol/sdk", js_slack[0]["json"]["slackBlocks"][3]["text"]["text"])
 
 
 if __name__ == "__main__":

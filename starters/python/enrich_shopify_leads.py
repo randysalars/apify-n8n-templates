@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zero-dependency Shopify + Klaviyo/Gorgias/Recharge lead enrichment starter.
 
-Calls the Apify Shopify Store Intel Actor (`potent_armadillo_rf6~shopify-store-intel-actor`)
+Calls the Apify Shopify & WooCommerce Store Checker Actor (`potent_armadillo_rf6~ecommerce-store-checker`)
 via `run-sync-get-dataset-items` and writes qualified B2B leads to CSV or JSON.
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 
-ACTOR_API_ID = "potent_armadillo_rf6~shopify-store-intel-actor"
+ACTOR_API_ID = "potent_armadillo_rf6~ecommerce-store-checker"
 TARGET_TECH_APPS = ("Klaviyo", "Gorgias", "Recharge")
 DEFAULT_STORES = ["www.allbirds.com", "www.gymshark.com", "www.ridge.com"]
 
@@ -165,7 +165,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--include-non-shopify",
         action="store_true",
-        help="Set onlyShopify=false instead of skipping non-Shopify sites server-side.",
+        help="Set onlyPlatform=any to get a row for every store, not only Shopify stores.",
     )
     parser.add_argument(
         "--all-rows",
@@ -173,9 +173,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Write all returned stores instead of filtering for emails or Klaviyo/Gorgias/Recharge.",
     )
     parser.add_argument(
-        "--check-products-json",
+        "--check-product-sample",
         action="store_true",
-        help="Enable optional /products.json?limit=25 sampling.",
+        help="Also read a small public product sample (titles and price range).",
     )
     parser.add_argument("--timeout", type=int, default=120, help="Sync run timeout in seconds.")
     parser.add_argument(
@@ -205,8 +205,8 @@ def main(argv: list[str] | None = None) -> int:
         "stores": stores,
         "checkContactPages": True,
         "checkSitemap": True,
-        "checkProductsJson": bool(args.check_products_json),
-        "onlyShopify": not args.include_non_shopify,
+        "checkProductSample": bool(args.check_product_sample),
+        "onlyPlatform": "any" if args.include_non_shopify else "Shopify",
         "maxConcurrency": 4,
     }
 

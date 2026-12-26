@@ -1,9 +1,9 @@
 {
-  "name": "08 - Steam Deals & High-Player Count Tracker",
+  "name": "[RETIRED] 08 - Steam Deals & High-Player Count Tracker",
   "nodes": [
     {
       "parameters": {
-        "content": "## Steam Deals & Live Player Count Tracker\n\n**Powered by Apify Actor:** [Steam Games, Pricing, Deals & Live Player Counts Scraper](https://apify.com/potent_armadillo_rf6/steam-games-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch Steam Deals & Player Counts** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Deal Thresholds:** Edit **Set Steam Deal Filters** to adjust `featuredLists`, `minDiscountPercent` (default `30`), `minCurrentPlayers` (default `1000`), or `country`.\n3. **Slack / Discord Alert:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`). The format node also outputs `$json.discordPayload` (`{ content, embeds }`) ready for an n8n Discord node.",
+        "content": "**RETIRED on December 26, 2026.** The Apify Actor this workflow calls is being unpublished, so this workflow no longer runs. It is kept for reference only.\n\n## Steam Deals & Live Player Count Tracker\n\n**Powered by Apify Actor:** [Steam Games, Pricing, Deals & Live Player Counts Scraper](https://apify.com/potent_armadillo_rf6/steam-games-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch Steam Deals & Player Counts** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Deal Thresholds:** Edit **Set Steam Deal Filters** to adjust `featuredLists`, `minDiscountPercent` (default `30`), `minCurrentPlayers` (default `1000`), or `country`.\n3. **Slack / Discord Alert:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`). The format node also outputs `$json.discordPayload` (`{ content, embeds }`) ready for an n8n Discord node.",
         "height": 340,
         "width": 500,
         "color": 4

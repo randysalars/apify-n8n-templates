@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zero-dependency Y Combinator startups & hiring directory leads starter.
 
-Calls the Apify YC Companies Intel Actor (`potent_armadillo_rf6~yc-companies-intel-actor`)
+Calls the Apify Y Combinator Companies Scraper Actor (`potent_armadillo_rf6~yc-companies-scraper`)
 via `run-sync-get-dataset-items`, filters hiring startups, sorts by `topCompany` and
 `teamSize` descending, and exports CRM-ready rows to CSV or JSON.
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 
-ACTOR_API_ID = "potent_armadillo_rf6~yc-companies-intel-actor"
+ACTOR_API_ID = "potent_armadillo_rf6~yc-companies-scraper"
 DEFAULT_INDUSTRIES = ["B2B"]
 DEFAULT_STATUSES = ["Active"]
 
@@ -199,7 +199,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--include-non-hiring",
         action="store_true",
-        help="Include non-hiring YC companies (sets onlyHiring=false).",
+        help="Include non-hiring YC companies (sets dataset=all and onlyHiring=false).",
     )
     parser.add_argument(
         "--include-nonprofits",
@@ -228,6 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     endpoint = build_endpoint(args.timeout)
     payload: dict[str, Any] = {
+        "dataset": "all" if args.include_non_hiring else "hiring",
         "batches": list(args.batches),
         "industries": list(args.industries),
         "keywords": list(args.keywords),

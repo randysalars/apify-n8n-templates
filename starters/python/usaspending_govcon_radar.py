@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Zero-dependency US Federal contracts & GovCon awards radar starter.
 
-Calls the Apify USASpending Contracts Intel Actor (`potent_armadillo_rf6~usaspending-contracts-intel-actor`)
+Calls the Apify Federal Contract Awards & Expiring Contracts Actor
+(`potent_armadillo_rf6~federal-contracts-expiring-awards`, in its `awards` mode)
 via `run-sync-get-dataset-items`, deduplicates and sorts awards by `awardAmount` descending,
 and exports CRM-ready GovCon leads to CSV or JSON.
 """
@@ -19,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 
-ACTOR_API_ID = "potent_armadillo_rf6~usaspending-contracts-intel-actor"
+ACTOR_API_ID = "potent_armadillo_rf6~federal-contracts-expiring-awards"
 DEFAULT_KEYWORDS = ["cloud", "cybersecurity", "ai", "software"]
 DEFAULT_AWARD_TYPE_CODES = ["A", "B", "C", "D"]
 DEFAULT_NAICS_CODES = ["541511", "541512", "541519"]
@@ -228,6 +229,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     endpoint = build_endpoint(args.timeout)
     payload: dict[str, Any] = {
+        "mode": "awards",
         "keywords": list(args.keywords),
         "awardTypeCodes": list(args.award_type_codes),
         "agencies": list(args.agencies),
@@ -237,13 +239,14 @@ def main(argv: list[str] | None = None) -> int:
         "endDate": args.end_date,
         "lookbackDays": args.lookback_days,
         "minAwardAmountUsd": args.min_award_amount,
-        "maxAwardAmountUsd": args.max_award_amount,
         "states": list(args.states),
         "includeAwardDetails": not args.no_award_details,
         "sort": args.sort,
         "order": args.order,
         "maxItems": args.max_items,
     }
+    if args.max_award_amount is not None:
+        payload["maxAwardAmountUsd"] = args.max_award_amount
 
     if args.dry_run:
         print(

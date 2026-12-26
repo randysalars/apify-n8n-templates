@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zero-dependency WooCommerce & WordPress store lead enrichment starter.
 
-Calls the Apify WooCommerce Store Intel Actor (`potent_armadillo_rf6~woocommerce-store-intel-actor`)
+Calls the Apify Shopify & WooCommerce Store Checker Actor (`potent_armadillo_rf6~ecommerce-store-checker`)
 via `run-sync-get-dataset-items` and writes qualified B2B leads to CSV or JSON.
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 
-ACTOR_API_ID = "potent_armadillo_rf6~woocommerce-store-intel-actor"
+ACTOR_API_ID = "potent_armadillo_rf6~ecommerce-store-checker"
 DEFAULT_STORES = ["trufru.com", "www.brodo.com", "lunchconcept.com"]
 
 
@@ -84,7 +84,7 @@ def normalize_lead_rows(
     for row in rows:
         emails = row.get("emails") if isinstance(row.get("emails"), list) else []
         phones = row.get("phones") if isinstance(row.get("phones"), list) else []
-        plugins = row.get("installedPlugins") if isinstance(row.get("installedPlugins"), list) else []
+        plugins = row.get("installedApps") if isinstance(row.get("installedApps"), list) else []
         socials = row.get("socialLinks") if isinstance(row.get("socialLinks"), dict) else {}
 
         is_woo = bool(row.get("isWooCommerce"))
@@ -102,16 +102,15 @@ def normalize_lead_rows(
                 "primaryEmail": emails[0] if emails else "",
                 "allEmails": ", ".join(str(e) for e in emails),
                 "primaryPhone": phones[0] if phones else "",
-                "installedPlugins": ", ".join(str(p) for p in plugins),
+                "installedApps": ", ".join(str(p) for p in plugins),
                 "estimatedProductCount": row.get("estimatedProductCount") if row.get("estimatedProductCount") is not None else "",
-                "estimatedCategoryCount": row.get("estimatedCategoryCount") if row.get("estimatedCategoryCount") is not None else "",
+                "estimatedCollectionCount": row.get("estimatedCollectionCount") if row.get("estimatedCollectionCount") is not None else "",
                 "currency": row.get("currency") or "",
                 "instagram": socials.get("instagram", ""),
                 "tiktok": socials.get("tiktok", ""),
                 "facebook": socials.get("facebook", ""),
                 "linkedin": socials.get("linkedin", ""),
                 "contactPageUrl": row.get("contactPageUrl") or "",
-                "wpJsonStatus": row.get("wpJsonStatus") or "",
             }
         )
     return normalized
@@ -132,16 +131,15 @@ def write_output(rows: list[dict[str, Any]], output_path: Path, fmt: str) -> Non
         "primaryEmail",
         "allEmails",
         "primaryPhone",
-        "installedPlugins",
+        "installedApps",
         "estimatedProductCount",
-        "estimatedCategoryCount",
+        "estimatedCollectionCount",
         "currency",
         "instagram",
         "tiktok",
         "facebook",
         "linkedin",
         "contactPageUrl",
-        "wpJsonStatus",
     ]
     with output_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
@@ -166,7 +164,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--include-non-woocommerce",
         action="store_true",
-        help="Set onlyWooCommerce=false instead of skipping non-WooCommerce sites server-side.",
+        help="Set onlyPlatform=any to get a row for every store, not only WooCommerce stores.",
     )
     parser.add_argument(
         "--all-rows",
@@ -174,14 +172,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Write all returned stores instead of filtering for emails or social links.",
     )
     parser.add_argument(
-        "--check-store-api",
+        "--check-product-sample",
         action="store_true",
-        help="Force /wp-json/wc/store/v1/products sampling.",
-    )
-    parser.add_argument(
-        "--no-wp-json",
-        action="store_true",
-        help="Skip probing /wp-json/ WordPress REST index.",
+        help="Also read a small public product sample (titles and price range).",
     )
     parser.add_argument("--timeout", type=int, default=120, help="Sync run timeout in seconds.")
     parser.add_argument(
@@ -211,9 +204,8 @@ def main(argv: list[str] | None = None) -> int:
         "stores": stores,
         "checkContactPages": True,
         "checkSitemap": True,
-        "checkWpJson": not args.no_wp_json,
-        "checkStoreApiProducts": bool(args.check_store_api),
-        "onlyWooCommerce": not args.include_non_woocommerce,
+        "checkProductSample": bool(args.check_product_sample),
+        "onlyPlatform": "any" if args.include_non_woocommerce else "WooCommerce",
         "maxConcurrency": 4,
     }
 

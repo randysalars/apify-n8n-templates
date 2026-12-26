@@ -1,25 +1,37 @@
 # Enrich Shopify and WooCommerce Store Leads in n8n Without Headless Browsers
 
-Most e-commerce lead scrapers break for the same two reasons: they spin up Playwright for every domain, or they depend on `/products.json` and `/wp-json/wc/store/v1/products`, which stores routinely block with HTTP 403 or 429.
+Most e-commerce lead scrapers break for the same two reasons: they start a browser for every domain, or they depend on `/products.json` and `/wp-json/wc/store/v1/products`, which stores often block with HTTP 403 or 429.
 
-This guide wires n8n (or a zero-dependency Python script) to two HTTP-only Apify Actors that extract platform confirmation, tech stack, public emails, social handles, and XML sitemap catalog counts in seconds:
+This guide wires n8n (or a zero-dependency Python script) to one HTTP-only Apify Actor. You give it store domains. It returns one row per store with the platform, apps and tracking pixels, public business emails and phones, social links and catalog size:
 
-- [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~shopify-store-intel-actor`, live on Apify Store)
-- [WooCommerce & WordPress Store Leads & Tech Stack Intel](https://apify.com/potent_armadillo_rf6/woocommerce-store-intel-actor?fpr=wn3iw2) (`potent_armadillo_rf6~woocommerce-store-intel-actor`, live on Apify Store)
+- [Shopify & WooCommerce Store Checker: Apps, Tech Stack & Emails](https://apify.com/potent_armadillo_rf6/ecommerce-store-checker?fpr=wn3iw2) (`potent_armadillo_rf6~ecommerce-store-checker`, live on Apify Store)
+
+> **Renamed on December 26, 2026.** This Actor was called `shopify-store-intel-actor`. The separate `woocommerce-store-intel-actor` was merged into it. One Actor now checks both kinds of store, and the WooCommerce output field `installedPlugins` is now `installedApps`.
 
 ---
 
-## Verified Live Run Benchmarks
+## Price
 
-All figures below come directly from recorded Apify runs on public storefronts:
+- `$0.002` for each store checked.
+- `$0.00005` for each run started.
+- Stores that cannot be reached are free. Stores left out by `onlyPlatform` are not charged.
 
-| Actor | Test Batch | Runtime | Platform Compute / Usage | Pay-Per-Event Breakdown | Extracted Signals |
-| --- | --- | --- | --- | --- | --- |
-| Shopify Store Intel (`KWFN4cjA80eQOdPrq`) | `3/3` stores (`www.gymshark.com`, `www.allbirds.com`, `www.ridge.com`) | `9.2s` (`9.187s`) | `$0.000485` total usage (`$0.000255` CU) | `actor-start` (`$0.005`) + 3x `store-enriched` (`$0.005`) + 3x `contact-page-deep-scan` (`$0.002`) | Emails (`press@gymshark.com`, `help@allbirds.com`, `support@ridge.com`), catalog counts (`8,184`, `645`, `2,760`) |
-| WooCommerce Store Intel (`qQx1ft7sPqrASJugV`, unmonetized baseline run) | `3/3` stores (`trufru.com`, `lunchconcept.com`, `www.brodo.com`) | `6.629s` | `$0.000311` total usage / `$0.000184` CU (`chargedEventCounts: None`) | Unmonetized baseline (`pricingModel: None`) | Themes (`hello-elementor`, `lunch`, `brodo-2021`), plugins (`Klaviyo`, `Elementor`, `WooPayments`, `Yoast SEO`), catalogs (`117`, `518`) |
-| WooCommerce Store Intel (`iskdnWDqU53VaAucu`, PPE run) | `2/2` stores (`www.brodo.com`, `trufru.com`) | `4.176s` | `$0.000335` total usage / `$0.000116` CU | `$0.019` gross PPE (`actor-start: 1`, `store-enriched: 2`, `contact-page-deep-scan: 2`) | Social profiles, plugins, theme, product count (`117`) |
+Example: 500 stores cost about `$1.00`.
 
-Both Actors filter out non-matching platforms server-side (`onlyShopify: true` / `onlyWooCommerce: true`) before billing `store-enriched`.
+---
+
+## Input
+
+| Field | What it does | Default |
+| --- | --- | --- |
+| `stores` | Store domains or URLs. Up to 1,000 per run. | (required) |
+| `onlyPlatform` | Keep only stores on one platform: `Shopify`, `WooCommerce`, `WordPress`, `BigCommerce`, `Magento`, `Squarespace` or `Wix`. | `any` |
+| `checkContactPages` | When the home page shows no email or phone, also read the store's contact or about page. | `true` |
+| `checkSitemap` | Read the public sitemap to estimate catalog size. | `true` |
+| `checkProductSample` | For Shopify and WooCommerce, read a small public product sample for titles and price range. | `false` |
+| `maxConcurrency` | Stores checked at the same time, 1 to 10. | `4` |
+
+The fields these templates use from each row: `domain`, `platform`, `isShopify`, `isWooCommerce`, `isWordPress`, `brandName`, `emails`, `phones`, `socialLinks`, `installedApps`, `themeName`, `myshopifyDomain`, `contactPageUrl`, `estimatedProductCount`, `estimatedCollectionCount` and `currency`.
 
 ---
 
@@ -30,9 +42,9 @@ Both Actors filter out non-matching platforms server-side (`onlyShopify: true` /
 Import [`workflows/01-shopify-klaviyo-lead-enrichment-sheets.json`](../../workflows/01-shopify-klaviyo-lead-enrichment-sheets.json):
 
 1. Read domains from Google Sheets (`InputDomains` tab, `domain` column).
-2. Batch 50 domains per HTTP Request to:
+2. Batch 50 domains per HTTP Request, with `onlyPlatform: "Shopify"`, to:
    ```text
-   POST https://api.apify.com/v2/acts/potent_armadillo_rf6~shopify-store-intel-actor/run-sync-get-dataset-items?timeout=120
+   POST https://api.apify.com/v2/acts/potent_armadillo_rf6~ecommerce-store-checker/run-sync-get-dataset-items?timeout=120
    ```
 3. Gate rows with an **IF** node (`isShopify === true` AND (`emails.length > 0` OR `installedApps` includes `Klaviyo`, `Gorgias`, or `Recharge`)).
 4. Upsert normalized leads into `EnrichedLeads` matched on `domain`.
@@ -42,30 +54,29 @@ Import [`workflows/01-shopify-klaviyo-lead-enrichment-sheets.json`](../../workfl
 Import [`workflows/04-woocommerce-wordpress-store-leads-crm.json`](../../workflows/04-woocommerce-wordpress-store-leads-crm.json):
 
 1. Trigger manually or every Monday at 07:30.
-2. POST prospect domains to:
+2. POST prospect domains:
    ```json
    {
      "stores": ["trufru.com", "www.brodo.com", "lunchconcept.com"],
      "checkContactPages": true,
      "checkSitemap": true,
-     "checkWpJson": true,
-     "checkStoreApiProducts": false,
-     "onlyWooCommerce": true,
+     "checkProductSample": false,
+     "onlyPlatform": "WooCommerce",
      "maxConcurrency": 4
    }
    ```
    Endpoint:
    ```text
-   POST https://api.apify.com/v2/acts/potent_armadillo_rf6~woocommerce-store-intel-actor/run-sync-get-dataset-items?timeout=120
+   POST https://api.apify.com/v2/acts/potent_armadillo_rf6~ecommerce-store-checker/run-sync-get-dataset-items?timeout=120
    ```
 3. Filter rows where `isWooCommerce === true` and `emails.length > 0 || Object.keys(socialLinks).length > 0`.
-4. Format both `slackBlocks` (sent to Slack) and a flat `crmPayload` object you can forward directly to HubSpot, Pipedrive, or Clay via webhook.
+4. Format both `slackBlocks` (sent to Slack) and a flat `crmPayload` object you can forward to HubSpot, Pipedrive, or Clay via webhook. Plugins are in `installedApps`.
 
 ---
 
 ## Option 2: Run the Zero-Dependency Python Starters
 
-Both scripts use only the Python 3 standard library and support `--dry-run` so you can verify exact payloads with zero Apify spend:
+Both scripts use only the Python 3 standard library and support `--dry-run`, so you can check the exact request with no Apify spend:
 
 ```bash
 # Preview exact HTTP endpoints and payloads
@@ -82,8 +93,8 @@ python3 starters/python/woocommerce_store_leads.py --stores trufru.com www.brodo
 
 ## Why Sitemap + HTML Beats `/products.json` Scraping
 
-- **Resilient catalog sizing:** When `/products.json` or `/wp-json/wc/store/v1/products` returns 403, the Actors fall back to `/sitemap.xml`, `/sitemap_index.xml`, and `/wp-sitemap.xml` child product and category sitemaps.
-- **1-hop contact discovery:** If a homepage lacks an email or phone, `checkContactPages: true` checks only the discovered same-host `/contact`, `/contact-us`, `/pages/contact`, or `/about` URL instead of crawling the entire site.
+- **Catalog size from the sitemap:** `estimatedProductCount` and `estimatedCollectionCount` come from the store's public sitemap, so they do not depend on product endpoints that stores block.
+- **One extra page for contacts:** If the home page shows no email or phone, `checkContactPages: true` reads the store's own contact or about page. It does not crawl the whole site.
 - **Clean credential handling:** All workflows expect an n8n `httpHeaderAuth` credential (`Authorization: Bearer YOUR_APIFY_TOKEN`) with zero hardcoded secrets.
 
 ---

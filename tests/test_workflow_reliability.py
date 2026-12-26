@@ -21,11 +21,11 @@ class TestWorkflowReliabilityAudit(unittest.TestCase):
         report = audit_repo(REPO_ROOT)
         self.assertEqual(report["critical_issues"], [])
         self.assertEqual(report["summary"]["status"], "pass")
-        self.assertEqual(report["summary"]["workflow_count"], 13)
-        self.assertEqual(report["summary"]["starter_count"], 13)
-        self.assertEqual(report["summary"]["starters_supporting_dry_run"], 13)
-        self.assertEqual(report["summary"]["starters_stdlib_only"], 13)
-        self.assertEqual(report["summary"]["workflows_with_sticky_docs"], 13)
+        self.assertEqual(report["summary"]["workflow_count"], 8)
+        self.assertEqual(report["summary"]["starter_count"], 8)
+        self.assertEqual(report["summary"]["starters_supporting_dry_run"], 8)
+        self.assertEqual(report["summary"]["starters_stdlib_only"], 8)
+        self.assertEqual(report["summary"]["workflows_with_sticky_docs"], 8)
 
     def test_catches_broken_workflow_node_references(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

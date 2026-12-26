@@ -1,9 +1,9 @@
 {
-  "name": "05 - Hacker News Who's Hiring Remote Tech Radar",
+  "name": "[RETIRED] 05 - Hacker News Who's Hiring Remote Tech Radar",
   "nodes": [
     {
       "parameters": {
-        "content": "## Hacker News Who's Hiring Remote Tech Radar\n\n**Powered by Apify Actor:** [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to the HTTP Request node (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Keyword & Salary Filters:** Edit **Set HN Radar Filters** to customize `techKeywords` or set `requireSalary: true`.\n3. **Slack & Google Sheets:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `HNHiringLeads`).",
+        "content": "**RETIRED on December 26, 2026.** The Apify Actor this workflow calls is being unpublished, so this workflow no longer runs. It is kept for reference only.\n\n## Hacker News Who's Hiring Remote Tech Radar\n\n**Powered by Apify Actor:** [Hacker News Intel](https://apify.com/potent_armadillo_rf6/hacker-news-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to the HTTP Request node (or use `={{ $env.APIFY_TOKEN }}`).\n2. **Keyword & Salary Filters:** Edit **Set HN Radar Filters** to customize `techKeywords` or set `requireSalary: true`.\n3. **Slack & Google Sheets:** Connect Slack (`REPLACE_WITH_SLACK_CHANNEL_ID`) and Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `HNHiringLeads`).",
         "height": 340,
         "width": 500,
         "color": 4

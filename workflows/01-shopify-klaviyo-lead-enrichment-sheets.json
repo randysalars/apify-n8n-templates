@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Shopify + Klaviyo B2B Lead Enrichment\n\n**Powered by Apify Actor:** [Shopify Store Intel](https://apify.com/potent_armadillo_rf6/shopify-store-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Google Sheets Credential:** Connect your Google Sheets OAuth2 credential in both Sheets nodes and replace `REPLACE_WITH_GOOGLE_SHEET_ID` with your Spreadsheet ID.\n2. **Sheet Tabs:** Create an `InputDomains` tab with a `domain` column (e.g. `allbirds.com`, `gymshark.com`) and an `EnrichedLeads` tab.\n3. **Apify API Token:** Create an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) or switch the HTTP Request node to Header Auth using `={{ $env.APIFY_TOKEN }}`.\n4. **Test:** Click **Test workflow** to enrich your first batch.",
+        "content": "## Shopify + Klaviyo B2B Lead Enrichment\n\n**Powered by Apify Actor:** [Shopify & WooCommerce Store Checker](https://apify.com/potent_armadillo_rf6/ecommerce-store-checker?fpr=wn3iw2)\n\n### Setup Steps\n1. **Google Sheets Credential:** Connect your Google Sheets OAuth2 credential in both Sheets nodes and replace `REPLACE_WITH_GOOGLE_SHEET_ID` with your Spreadsheet ID.\n2. **Sheet Tabs:** Create an `InputDomains` tab with a `domain` column (e.g. `allbirds.com`, `gymshark.com`) and an `EnrichedLeads` tab.\n3. **Apify API Token:** Create an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) or switch the HTTP Request node to Header Auth using `={{ $env.APIFY_TOKEN }}`.\n4. **Test:** Click **Test workflow** to enrich your first batch.",
         "height": 340,
         "width": 460,
         "color": 4
@@ -16,7 +16,7 @@
     },
     {
       "parameters": {
-        "content": "## Qualification Gate\n\nOnly confirmed Shopify stores (`isShopify === true`) that have **at least one public email** OR run **Klaviyo**, **Gorgias**, or **Recharge** are written to `EnrichedLeads`.\n\nNon-Shopify sites are already skipped server-side via `onlyShopify: true` so you never waste Apify credits.",
+        "content": "## Qualification Gate\n\nOnly confirmed Shopify stores (`isShopify === true`) that have **at least one public email** OR run **Klaviyo**, **Gorgias**, or **Recharge** are written to `EnrichedLeads`.\n\nStores on other platforms are left out by the Actor via `onlyPlatform: \"Shopify\"` and are not charged.",
         "height": 220,
         "width": 420,
         "color": 6
@@ -82,7 +82,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all();\nconst seen = new Set();\nconst domains = [];\n\nfor (const item of items) {\n  const raw = (item.json.domain || item.json.url || item.json.store || '').toString().trim();\n  if (!raw) continue;\n  const normalized = raw.replace(/^https?:\\/\\//i, '').split('/')[0].toLowerCase();\n  if (normalized && !seen.has(normalized)) {\n    seen.add(normalized);\n    domains.push(normalized);\n  }\n}\n\nif (domains.length === 0) {\n  return [];\n}\n\nconst batchSize = 50;\nconst batches = [];\nfor (let i = 0; i < domains.length; i += batchSize) {\n  batches.push({\n    json: {\n      stores: domains.slice(i, i + batchSize),\n      checkContactPages: true,\n      checkSitemap: true,\n      checkProductsJson: false,\n      onlyShopify: true,\n      maxConcurrency: 4\n    }\n  });\n}\n\nreturn batches;"
+        "jsCode": "const items = $input.all();\nconst seen = new Set();\nconst domains = [];\n\nfor (const item of items) {\n  const raw = (item.json.domain || item.json.url || item.json.store || '').toString().trim();\n  if (!raw) continue;\n  const normalized = raw.replace(/^https?:\\/\\//i, '').split('/')[0].toLowerCase();\n  if (normalized && !seen.has(normalized)) {\n    seen.add(normalized);\n    domains.push(normalized);\n  }\n}\n\nif (domains.length === 0) {\n  return [];\n}\n\nconst batchSize = 50;\nconst batches = [];\nfor (let i = 0; i < domains.length; i += batchSize) {\n  batches.push({\n    json: {\n      stores: domains.slice(i, i + batchSize),\n      checkContactPages: true,\n      checkSitemap: true,\n      checkProductSample: false,\n      onlyPlatform: 'Shopify',\n      maxConcurrency: 4\n    }\n  });\n}\n\nreturn batches;"
       },
       "id": "wf01-code-batch",
       "name": "Batch Domains for Apify",
@@ -93,7 +93,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~shopify-store-intel-actor/run-sync-get-dataset-items?timeout=120",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~ecommerce-store-checker/run-sync-get-dataset-items?timeout=120",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -113,7 +113,7 @@
         }
       },
       "id": "wf01-http-apify",
-      "name": "Run Shopify Store Intel Actor",
+      "name": "Run Store Checker Actor (Shopify only)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [1000, 600],
@@ -249,14 +249,14 @@
       "main": [
         [
           {
-            "node": "Run Shopify Store Intel Actor",
+            "node": "Run Store Checker Actor (Shopify only)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run Shopify Store Intel Actor": {
+    "Run Store Checker Actor (Shopify only)": {
       "main": [
         [
           {

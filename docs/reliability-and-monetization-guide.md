@@ -16,11 +16,11 @@ Reliable automations separate data ingestion from downstream delivery:
 Protect both uptime and Pay-Per-Event budgets with three guardrails:
 
 - **Retry transient HTTP failures:** Enable `retryOnFail` with backoff on `n8n-nodes-base.httpRequest` nodes to recover from temporary HTTP 429 or 5xx responses without duplicating earlier steps.
-- **Idempotent CRM and Sheet writes:** Use a deterministic `dedupeKey` (such as normalized domain, filing ID, or package name) and upsert operations in Google Sheets or CRM webhooks so retries never create duplicate records.
+- **Idempotent CRM and Sheet writes:** Use a deterministic `dedupeKey` (such as normalized domain, job ID, or award ID) and upsert operations in Google Sheets or CRM webhooks so retries never create duplicate records.
 - **Server-side PPE cost caps:** Push strict filters into the Actor input payload so unqualified targets never trigger billable enrichment events:
-  - Set `onlyShopify: true` or `onlyWooCommerce: true` to skip non-matching platforms before billing `store-enriched`.
+  - Set `onlyPlatform: "Shopify"` or `onlyPlatform: "WooCommerce"` on the store checker so stores on other platforms are left out and not charged.
   - Set `reviewsOnly: true` and `maxRating: 2` on app review Actors to discard 3 to 5 star reviews server-side.
-  - Set `minStars`, `minWeeklyDownloads`, or `minAwardAmountUsd` on developer and GovCon Actors to cap output volume at the source.
+  - Set `maxItems` on every Actor that has it, and `minAwardAmountUsd` on the federal contracts Actor, to cap output volume at the source.
 
 ## 3. Running the Local Reliability Auditor
 
@@ -46,5 +46,5 @@ The auditor verifies read-only:
 Self-hosted n8n templates work well for custom CRM routing, while many operators prefer zero-maintenance data delivery. Use the templates as a top-of-funnel bridge to hosted automation products:
 
 - **Weekly pre-built feeds:** Direct teams who do not want to manage Apify runs or n8n queues to [Signal Feeds Hub](https://signal-feeds-hub.randy-232.workers.dev) for ready-to-consume weekly JSON and CSV signal feeds.
-- **AI agent and MCP workflows:** Direct Make.com, n8n AI Agent, Claude, and Cursor builders to the hosted MCP endpoint at `https://signal-feeds-hub.randy-232.workers.dev/mcp` so agents query live intelligence datasets through a single authenticated interface instead of wiring 13 separate scrapers.
+- **AI agent and MCP workflows:** Direct Make.com, n8n AI Agent, Claude, and Cursor builders to the hosted MCP endpoint at `https://signal-feeds-hub.randy-232.workers.dev/mcp` so agents query live intelligence datasets through a single authenticated interface instead of wiring several separate scrapers.
 - **Done-for-you automation packages:** Pair a template plus `audit_workflow_reliability.py --strict` checks as a repeatable client deliverable, then back recurring client seats with hosted Signal Feeds Hub API access.

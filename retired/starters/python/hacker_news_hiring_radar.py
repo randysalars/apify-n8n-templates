@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Zero-dependency Hacker News Who's Hiring remote tech radar starter.
+"""RETIRED on December 26, 2026: the Apify Actor this script calls is being unpublished.
+
+This script is kept for reference only. It stops with a notice unless you pass
+--dry-run, which only prints the request it used to send.
+
+Original description: Zero-dependency Hacker News Who's Hiring remote tech radar starter.
 
 Calls the Apify Hacker News Intel Actor (`potent_armadillo_rf6~hacker-news-intel-actor`)
 via `run-sync-get-dataset-items`, filters posts by tech keywords and/or disclosed salary,
@@ -266,6 +271,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if not args.dry_run:
+        print(
+            "This starter is retired: the Apify Actor it calls is being unpublished. "
+            "See retired/README.md.",
+            file=sys.stderr,
+        )
+        return 2
     endpoint = build_endpoint(args.timeout)
     payload = {
         "mode": args.mode,

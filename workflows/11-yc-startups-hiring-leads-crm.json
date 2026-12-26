@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Y Combinator Hiring Startups to CRM & Google Sheets\n\n**Powered by Apify Actor:** [Y Combinator Startups & Hiring Directory Intel](https://apify.com/potent_armadillo_rf6/yc-companies-intel-actor?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch YC Hiring Startups** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **CRM Webhook Env Vars:** Set `YC_CRM_WEBHOOK_URL` (and optional `YC_CRM_WEBHOOK_SECRET`) in your n8n environment so **Send YC Startup to CRM Webhook** posts `$json.crmPayload` with zero hardcoded secrets.\n3. **Google Sheets CRM Archive:** Connect Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `YCHiringStartups`) to deduplicate startups by `dedupeKey`.",
+        "content": "## Y Combinator Hiring Startups to CRM & Google Sheets\n\n**Powered by Apify Actor:** [Y Combinator Companies Scraper](https://apify.com/potent_armadillo_rf6/yc-companies-scraper?fpr=wn3iw2)\n\n### Setup Steps\n1. **Apify API Token:** Attach an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN`) to **Fetch YC Hiring Startups** (or use `={{ $env.APIFY_TOKEN }}`).\n2. **CRM Webhook Env Vars:** Set `YC_CRM_WEBHOOK_URL` (and optional `YC_CRM_WEBHOOK_SECRET`) in your n8n environment so **Send YC Startup to CRM Webhook** posts `$json.crmPayload` with zero hardcoded secrets.\n3. **Google Sheets CRM Archive:** Connect Google Sheets (`REPLACE_WITH_GOOGLE_SHEET_ID`, tab `YCHiringStartups`) to deduplicate startups by `dedupeKey`.",
         "height": 340,
         "width": 520,
         "color": 4
@@ -16,7 +16,7 @@
     },
     {
       "parameters": {
-        "content": "## Hiring Gate, Non-Profit Exclusion & Ranking\n\n`onlyHiring: true`, `statuses: [\"Active\"]`, and `minTeamSize: 5` filter out non-hiring or solo listings server-side before billing.\n\n**Filter & Format YC Hiring Startups** removes nonprofits, deduplicates on `yc:<ycUrl || name:batch>`, ranks `topCompany` and largest `teamSize` first, flattens `tags` for Google Sheets, and builds `crmPayload`.",
+        "content": "## Hiring Gate, Non-Profit Exclusion & Ranking\n\n`dataset: \"hiring\"`, `onlyHiring: true`, `statuses: [\"Active\"]` and `minTeamSize: 5` make the Actor leave out companies that are not hiring or are very small. Companies removed by a filter are not charged.\n\n**Filter & Format YC Hiring Startups** removes nonprofits, deduplicates on `yc:<ycUrl || name:batch>`, ranks `topCompany` and largest `teamSize` first, flattens `tags` for Google Sheets, and builds `crmPayload`.",
         "height": 240,
         "width": 460,
         "color": 6
@@ -125,7 +125,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~yc-companies-intel-actor/run-sync-get-dataset-items?timeout=180",
+        "url": "https://api.apify.com/v2/acts/potent_armadillo_rf6~yc-companies-scraper/run-sync-get-dataset-items?timeout=180",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
@@ -139,7 +139,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ batches: $json.batches, industries: $json.industries, keywords: $json.keywords, regions: $json.regions, statuses: $json.statuses, onlyHiring: $json.onlyHiring, minTeamSize: $json.minTeamSize, maxTeamSize: $json.maxTeamSize, maxItems: $json.maxItems }) }}",
+        "jsonBody": "={{ JSON.stringify({ dataset: 'hiring', batches: $json.batches, industries: $json.industries, keywords: $json.keywords, regions: $json.regions, statuses: $json.statuses, onlyHiring: $json.onlyHiring, minTeamSize: $json.minTeamSize, maxTeamSize: $json.maxTeamSize, maxItems: $json.maxItems }) }}",
         "options": {
           "timeout": 195000
         }
